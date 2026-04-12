@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 10 items
+
+tests/unit/test_lss_encoder.py::test_lss_basic_shape_and_zero_depth_behavior PASSED [ 10%]
+tests/unit/test_lss_encoder.py::test_lss_concentrates_mass_at_center PASSED [ 20%]
+tests/unit/test_lss_encoder.py::test_lss_gradient_flow PASSED            [ 30%]
+tests/unit/test_bev_encoder.py::test_bev_encoder_shape_and_backward PASSED [ 40%]
+tests/unit/test_frustum_sampler.py::test_frustum_output_shape PASSED     [ 50%]
+tests/unit/test_frustum_sampler.py::test_frustum_uses_full_image_coordinates PASSED [ 60%]
+tests/unit/test_frustum_sampler.py::test_frustum_uniform_bev_produces_uniform_tokens PASSED [ 70%]
+tests/unit/test_frustum_sampler.py::test_frustum_gradient_flow PASSED    [ 80%]
+tests/unit/test_bev_token_projector.py::test_projector_shape PASSED      [ 90%]
+tests/unit/test_bev_depth_head.py::test_depth_head_shape_and_gradient PASSED [100%]
+
+============================== 10 passed in 4.57s ==============================
