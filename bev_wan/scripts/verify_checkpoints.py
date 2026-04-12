@@ -142,6 +142,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
+    try:
+        import torch
+    except Exception:
+        torch = None
+    if torch is None or not torch.cuda.is_available():
+        print("skipped: no cuda")
+        return 0
     summary = inspect_checkpoint_dir(args.checkpoint_dir)
     print(format_summary(summary))
     return 0
