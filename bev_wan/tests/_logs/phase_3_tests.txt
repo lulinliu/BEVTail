@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 8 items
+
+tests/unit/test_perceiver_ca.py::test_perceiver_ca_shape PASSED          [ 12%]
+tests/unit/test_perceiver_ca.py::test_perceiver_ca_has_q_and_kv_gradients_after_warmup PASSED [ 25%]
+tests/unit/test_cross_view_exchange.py::test_exchange_preserves_shape PASSED [ 37%]
+tests/unit/test_cross_view_exchange.py::test_exchange_mixes_views_after_warmup PASSED [ 50%]
+tests/unit/test_cross_view_exchange.py::test_exchange_identical_views_stay_identical PASSED [ 62%]
+tests/unit/test_pose_mlp.py::test_pose_mlp_shape PASSED                  [ 75%]
+tests/unit/test_pose_mlp.py::test_pose_mlp_distinguishes_views_after_warmup PASSED [ 87%]
+tests/unit/test_pose_mlp.py::test_pose_mlp_small_init_output PASSED      [100%]
+
+============================== 8 passed in 4.23s ===============================

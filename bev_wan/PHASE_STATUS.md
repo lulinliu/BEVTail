@@ -1,5 +1,5 @@
-Current phase: 3
-Phase 3 progress: reading conditioning-module specs and preparing red tests
-Last passing gate: Phase 2
+Current phase: 4
+Phase 4 progress: reading WanBEVDecoder integration spec and preparing red tests
+Last passing gate: Phase 3
 Open questions: none
 Blocked on: none

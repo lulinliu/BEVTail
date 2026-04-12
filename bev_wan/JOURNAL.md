@@ -13,3 +13,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v -m "not requires_gpu and not requires_wan_checkpoints and not requires_real_data" tests/unit/test_lss_encoder.py tests/unit/test_bev_encoder.py tests/unit/test_frustum_sampler.py tests/unit/test_bev_token_projector.py tests/unit/test_bev_depth_head.py` → 10 passed
 **Next**: Start Phase 3 by reading the conditioning module specs and writing failing CPU tests for Perceiver cross-attention, cross-view exchange, and pose MLP.
 **Decisions**: Kept the LSS implementation simple and loop-based for correctness-first v1; tuned the frustum tests to assert stable geometric behavior without depending on boundary-exact bilinear values.
+
+## 2026-04-12 18:43  Phase 3.0  Conditioning modules green on CPU
+
+**What I did**: Implemented `perceiver_ca.py`, `cross_view_exchange.py`, and `pose_mlp.py`, then iterated on the unit tests until the shape, cross-view mixing, and warm-start gradient checks all passed on CPU.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v -m "not requires_gpu and not requires_wan_checkpoints and not requires_real_data" tests/unit/test_perceiver_ca.py tests/unit/test_cross_view_exchange.py tests/unit/test_pose_mlp.py` → 8 passed
+**Next**: Start Phase 4 integration tests for `WanBEVDecoder` using the tiny mock Wan backbone.
+**Decisions**: Kept the output projections near-zero initialized as specified, and adjusted the tests so they exercise meaningful feature changes instead of invariances that LayerNorm would intentionally remove.
