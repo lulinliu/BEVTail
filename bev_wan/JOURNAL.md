@@ -20,3 +20,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v -m "not requires_gpu and not requires_wan_checkpoints and not requires_real_data" tests/unit/test_perceiver_ca.py tests/unit/test_cross_view_exchange.py tests/unit/test_pose_mlp.py` → 8 passed
 **Next**: Start Phase 4 integration tests for `WanBEVDecoder` using the tiny mock Wan backbone.
 **Decisions**: Kept the output projections near-zero initialized as specified, and adjusted the tests so they exercise meaningful feature changes instead of invariances that LayerNorm would intentionally remove.
+
+## 2026-04-12 18:48  Phase 4.0  WanBEVDecoder integration green on CPU
+
+**What I did**: Implemented `wan_bev_decoder.py` around the official WanModel-style block loop and expanded the mock backbone so the decoder can be integration-tested on CPU. Added integration coverage for forward shape, gradient flow into trainable injections only, and support for multiple latent temporal lengths.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v -m "not requires_gpu and not requires_wan_checkpoints and not requires_real_data" tests/integration/test_wan_bev_decoder_forward.py` → 3 passed
+**Next**: Start Phase 5 by inspecting reusable rig/data helpers, then write dataset/collate/cache tests before implementation.
+**Decisions**: Used the mock backbone as the CPU integration stand-in for the frozen 14B model, which keeps the decoder contract testable without violating the GPU gate.

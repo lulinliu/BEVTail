@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 3 items
+
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_forward_synthetic PASSED [ 33%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_gradient_flow PASSED [ 66%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_supports_multiple_temporal_lengths PASSED [100%]
+
+============================== 3 passed in 4.20s ===============================

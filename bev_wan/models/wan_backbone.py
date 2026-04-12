@@ -83,6 +83,17 @@ class MockWanBlock(nn.Module):
         return x + self.ff(x)
 
 
+class MockHead(nn.Module):
+    def __init__(self, dim: int, out_dim: int, patch_size: tuple[int, int, int]) -> None:
+        super().__init__()
+        self.norm = nn.LayerNorm(dim)
+        self.proj = nn.Linear(dim, out_dim * math.prod(patch_size))
+
+    def forward(self, x: torch.Tensor, e: torch.Tensor | None = None) -> torch.Tensor:
+        del e
+        return self.proj(self.norm(x))
+
+
 class MockWanTransformer(nn.Module):
     """Tiny Wan-like model for fast unit tests."""
 
@@ -105,15 +116,23 @@ class MockWanTransformer(nn.Module):
         self.dim = dim
         self.patch_size = patch_size
         self.out_dim = latent_channels
+        self.freq_dim = dim
         self.patch_embedding = nn.Conv3d(
             latent_channels,
             dim,
             kernel_size=patch_size,
             stride=patch_size,
         )
+        self.text_embedding = nn.Linear(4096, dim)
+        self.time_embedding = nn.Sequential(
+            nn.Linear(dim, dim),
+            nn.SiLU(),
+            nn.Linear(dim, dim),
+        )
+        self.time_projection = nn.Sequential(nn.SiLU(), nn.Linear(dim, dim * 6))
         self.blocks = nn.ModuleList([MockWanBlock(dim, num_heads) for _ in range(num_blocks)])
-        self.norm_out = nn.LayerNorm(dim)
-        self.proj_out = nn.Linear(dim, latent_channels * math.prod(patch_size))
+        self.head = MockHead(dim, latent_channels, patch_size)
+        self.freqs = torch.ones(1024, max(head_dim // 2, 1))
 
     def unpatchify(
         self,
@@ -158,5 +177,5 @@ class MockWanTransformer(nn.Module):
         )
         for block in self.blocks:
             hidden = block(hidden)
-        hidden = self.proj_out(self.norm_out(hidden))
+        hidden = self.head(hidden)
         return self.unpatchify(hidden, grid_sizes)

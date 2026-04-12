@@ -1,5 +1,5 @@
-Current phase: 4
-Phase 4 progress: reading WanBEVDecoder integration spec and preparing red tests
-Last passing gate: Phase 3
+Current phase: 5
+Phase 5 progress: inspecting reusable data helpers and preparing dataset/cache red tests
+Last passing gate: Phase 4
 Open questions: none
 Blocked on: none
