@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+markers = [
+    "requires_gpu: test requires a CUDA GPU",
+    "requires_real_data: test requires real dataset at /scratch/.../data_ft/",
+    "requires_wan_checkpoints: test requires Wan2.1 checkpoints",
+    "slow: test takes more than 1 minute",
+]
