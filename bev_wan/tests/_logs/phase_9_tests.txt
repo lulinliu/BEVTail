@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 14 items / 1 deselected / 13 selected
+
+tests/smoke/test_smoke_train_loop.py::test_run_training_writes_log_and_checkpoint PASSED [  7%]
+tests/integration/test_training_step_synthetic.py::test_training_step_decreases_loss PASSED [ 15%]
+tests/integration/test_training_step_real_data.py::test_real_data_one_step PASSED [ 23%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_forward_synthetic PASSED [ 30%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_gradient_flow PASSED [ 38%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_supports_multiple_temporal_lengths PASSED [ 46%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_init_supports_official_wan_config_field_names PASSED [ 53%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_init_derives_head_dim_when_config_omits_it PASSED [ 61%]
+tests/integration/test_wan_bev_decoder_forward.py::test_prepare_time_matches_official_fp32_contract PASSED [ 69%]
+tests/integration/test_wan_bev_decoder_forward.py::test_decoder_forward_with_gradient_checkpointing_enabled PASSED [ 76%]
+tests/unit/test_wan_backbone_load.py::test_mock_wan_backbone_forward_shape PASSED [ 84%]
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_freezes_fake_backend PASSED [ 92%]
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_patches_flash_attention_fallback PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_freezes_fake_backend
+  /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/Wan2.1/wan/modules/model.py:31: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+    @amp.autocast(enabled=False)
+
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_freezes_fake_backend
+  /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/Wan2.1/wan/modules/model.py:42: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+    @amp.autocast(enabled=False)
+
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_freezes_fake_backend
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/unit/test_wan_backbone_load.py::test_load_wan_transformer_freezes_fake_backend
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 13 passed, 1 deselected, 4 warnings in 35.95s =================

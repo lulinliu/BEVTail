@@ -216,3 +216,10 @@
 **Tests run**: `rm -f runs/phase9_smoke_1gpu_100step_try1/checkpoints/step_000100.pt runs/phase9_smoke_2gpu_try1/checkpoints/step_000010.pt && du -sh /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN` → `71G`
 **Next**: Submit STEP 4 as a 2-GPU, 100-step AdamW DDP smoke run and evaluate whether its loss trend matches the 1-GPU 100-step behavior within noise.
 **Decisions**: Removed only the large generated checkpoint artifacts, keeping the train logs and run directories in place for postmortem comparison across STEP 2 and STEP 3.
+
+## 2026-04-13 00:20  Phase 9.13  STEP 4 passed and Phase 9 gate is complete
+
+**What I did**: Ran the final 2-GPU, 100-step AdamW DDP smoke job and let it finish end-to-end. The run completed cleanly in `00:12:37`, kept peak rank-0 memory at `90.64 GB`, wrote `runs/phase9_smoke_2gpu_100step_try1/checkpoints/step_000100.pt`, and showed a late-run loss band of roughly `0.65-0.85`, which matches the 1-GPU 100-step behavior within normal noise (`1-GPU` ended at `0.7381`; `2-GPU` ended at `0.7625`).
+**Tests run**: `sbatch --time=01:15:00 --export=ALL,RUN_NAME=phase9_smoke_2gpu_100step_try1,NUM_STEPS=100,SAVE_EVERY=100 slurm/smoke_10step_2gpu.sbatch` → job `76154` `COMPLETED`; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_training_step_real_data.py tests/integration/test_wan_bev_decoder_forward.py tests/unit/test_wan_backbone_load.py -k 'not requires_gpu and not requires_wan_checkpoints' | tee bev_wan/tests/_logs/phase_9_tests.txt` → `13 passed, 1 deselected`
+**Next**: Stop here and hand back the completed Phase 9 report; the next user-approved step would be Phase 10 / wider training follow-up, not more autonomous smoke debugging.
+**Decisions**: Treated the recurring post-run disk growth as a reporting item rather than another blocker because Phase 9 itself is now complete; the repo is back up to `86G`, but that happened after the final gate run rather than in the middle of an incomplete step.
