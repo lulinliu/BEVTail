@@ -143,3 +143,30 @@ def test_prepare_time_matches_official_fp32_contract(device):
 
     assert e.dtype == torch.float32
     assert e0.dtype == torch.float32
+
+
+def test_decoder_forward_with_gradient_checkpointing_enabled(device):
+    from bev_wan.models.wan_backbone import MockWanTransformer
+    from bev_wan.models.wan_bev_decoder import WanBEVDecoder
+
+    wan = MockWanTransformer(num_blocks=4, dim=128, num_heads=4, head_dim=32, patch_size=(1, 2, 2)).to(device)
+    decoder = WanBEVDecoder(
+        wan,
+        num_perceiver_blocks=2,
+        num_exchange_blocks=1,
+        perceiver_insert_every=2,
+        exchange_insert_at=(3,),
+    ).to(device)
+    decoder.enable_gradient_checkpointing()
+    decoder.train()
+
+    noisy = torch.randn(5, 16, 3, 12, 20, device=device, requires_grad=True)
+    timesteps = torch.rand(5, device=device)
+    text = torch.randn(5, 16, 4096, device=device)
+    mask = torch.ones(5, 16, device=device, dtype=torch.bool)
+    bev = torch.randn(5, 3, 12, 128, device=device)
+    pose = torch.randn(5, 25, device=device)
+
+    pred = decoder(noisy, timesteps, text, mask, bev, pose)
+
+    assert pred.shape == noisy.shape

@@ -146,3 +146,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_wan_backbone_load.py` → 3 passed, 1 skipped; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 8 passed
 **Next**: Commit the fallback and resubmit STEP 1 again.
 **Decisions**: Chose loader-time monkeypatching over installing/building flash-attn first, because the project rules already prefer upstream code to remain untouched and the fallback path is sufficient for smoke correctness checks.
+
+## 2026-04-12 21:00  Phase 9.7  STEP 1 failed on H200 OOM inside the first Wan self-attention
+
+**What I did**: Read the sixth STEP 1 log and confirmed the flash-attn fallback worked: the run now makes it through Wan self-attention setup and dies only when the first real attention block allocates activations. Compared the observed `139.76 GiB` in-use footprint against the design docs' memory checklist and identified one glaring missing optimization in our manual path: we had not enabled any activation checkpointing across the 40 Wan blocks.
+**Tests run**: slurm job `76057` → failed with `torch.OutOfMemoryError` in `wan.modules.model.WanSelfAttention.forward`
+**Next**: Add decoder-side gradient checkpointing that mirrors the design docs, rerun decoder/backbone/smoke CPU tests, commit, and resubmit STEP 1.
+**Decisions**: Treating activation checkpointing as the first minimal memory fix because the OOM happens during the first forward before checkpoint save or optimizer-state growth, which points much more strongly at activation pressure than at checkpoint I/O or training-loop bookkeeping.
+
+## 2026-04-12 21:03  Phase 9.7  Gradient checkpointing fix verified locally
+
+**What I did**: Added a decoder-side gradient-checkpointing flag, enabled it automatically for CUDA smoke runs, and covered the new path with a CPU integration test that runs `WanBEVDecoder` in training mode with checkpointing enabled.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 7 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/unit/test_wan_backbone_load.py -k 'not requires_gpu and not requires_wan_checkpoints'` → 5 passed, 1 deselected
+**Next**: Commit the checkpointing change and resubmit STEP 1 again.
+**Decisions**: Started with activation checkpointing alone instead of simultaneously changing parameter dtypes, so the next real run will tell us whether docs-parity checkpointing is sufficient before we reach for a second memory lever.

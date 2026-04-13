@@ -4,6 +4,7 @@ from contextlib import nullcontext
 
 import torch
 import torch.nn as nn
+from torch.utils.checkpoint import checkpoint
 
 from .cross_view_exchange import CrossViewExchange
 from .perceiver_ca import PerceiverCrossAttention
@@ -36,6 +37,7 @@ class WanBEVDecoder(nn.Module):
     ) -> None:
         super().__init__()
         self.wan = wan_transformer
+        self.gradient_checkpointing = False
 
         if hasattr(wan_transformer, "dim"):
             wan_dim = int(getattr(wan_transformer, "dim"))
@@ -71,6 +73,12 @@ class WanBEVDecoder(nn.Module):
         self.exchange_at = list(exchange_insert_at)
         assert len(self.perceiver_at) == num_perceiver_blocks
         assert all(0 <= idx < total_blocks for idx in self.exchange_at)
+
+    def enable_gradient_checkpointing(self) -> None:
+        self.gradient_checkpointing = True
+
+    def disable_gradient_checkpointing(self) -> None:
+        self.gradient_checkpointing = False
 
     def _patchify(self, noisy_latents: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         hidden = self.wan.patch_embedding(noisy_latents)
@@ -137,15 +145,21 @@ class WanBEVDecoder(nn.Module):
         perceiver_idx = 0
         exchange_idx = 0
         for block_idx, block in enumerate(self.wan.blocks):
-            hidden = block(
-                hidden,
-                e=e0,
-                seq_lens=seq_lens,
-                grid_sizes=grid_sizes,
-                freqs=freqs,
-                context=context,
-                context_lens=context_lens,
-            )
+            def _run_block(hidden_states: torch.Tensor) -> torch.Tensor:
+                return block(
+                    hidden_states,
+                    e=e0,
+                    seq_lens=seq_lens,
+                    grid_sizes=grid_sizes,
+                    freqs=freqs,
+                    context=context,
+                    context_lens=context_lens,
+                )
+
+            if self.gradient_checkpointing and self.training and hidden.requires_grad:
+                hidden = checkpoint(_run_block, hidden, use_reentrant=False)
+            else:
+                hidden = _run_block(hidden)
             if block_idx in self.perceiver_at:
                 hidden = hidden + self.perceiver_blocks[perceiver_idx](hidden, bev_tokens)
                 perceiver_idx += 1

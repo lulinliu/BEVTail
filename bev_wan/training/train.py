@@ -107,6 +107,8 @@ def build_components(config: TrainingConfig, device: torch.device):
         perceiver_insert_every=config.model.perceiver_insert_every,
         exchange_insert_at=config.model.exchange_insert_at,
     ).to(device)
+    if device.type == "cuda":
+        wan_bev_decoder.enable_gradient_checkpointing()
 
     components = SimpleNamespace(
         device=device,
