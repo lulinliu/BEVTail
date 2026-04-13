@@ -1,0 +1,44 @@
+data:
+  data_root: /scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid
+  text_emb_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/text_cache
+  lidar_bev_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/runs/phase5_cache_smoke/lidar_bev_cache
+  camera_lidar_depth_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/runs/phase5_cache_smoke/camera_lidar_depth_cache
+  clip_length: 8
+  output_size: [384, 672]
+  max_items: null
+  num_workers: 4
+
+model:
+  wan_transformer_path: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/checkpoints/Wan2.1-T2V-14B
+  wan_vae_path: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/checkpoints/Wan2.1-T2V-14B/Wan2.1_VAE.pth
+  umt5_path: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/checkpoints/Wan2.1-T2V-14B/models_t5_umt5-xxl-enc-bf16.pth
+  wan_inner_dim: 5120
+  wan_num_blocks: 40
+  perceiver_insert_every: 2
+  exchange_insert_at: [7, 15, 23, 31, 39]
+  bev_lss_channels: 64
+  bev_backbone_channels: 128
+  num_target_views: 5
+
+optim:
+  learning_rate: 5.0e-5
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  warmup_steps: 500
+
+loss_schedule:
+  lambda_rgb: 1.0
+  lambda_depth: 0.1
+  lambda_graph_max: 0.1
+  warmup_end: 3000
+  ramp_end: 15000
+
+run:
+  output_dir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/runs/bev_wan_v1
+  num_steps: 40000
+  save_every: 2000
+  preview_every: 500
+  batch_size: 1
+  resume_from: null
+  seed: 42

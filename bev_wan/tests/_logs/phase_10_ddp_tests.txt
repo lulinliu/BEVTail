@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 8 items
+
+tests/unit/test_train_config_loading.py::test_build_training_config_loads_yaml_defaults PASSED [ 12%]
+tests/unit/test_train_config_loading.py::test_build_training_config_cli_overrides_yaml PASSED [ 25%]
+tests/unit/test_train_config_loading.py::test_production_yaml_matches_expected_shape PASSED [ 37%]
+tests/unit/test_launch_training_script.py::test_launch_training_dry_run_single_node_ddp PASSED [ 50%]
+tests/unit/test_launch_training_script.py::test_launch_training_dry_run_multi_node_ddp PASSED [ 62%]
+tests/smoke/test_smoke_train_loop.py::test_run_training_writes_log_and_checkpoint PASSED [ 75%]
+tests/integration/test_training_step_synthetic.py::test_training_step_decreases_loss PASSED [ 87%]
+tests/integration/test_training_step_real_data.py::test_real_data_one_step PASSED [100%]
+
+============================== 8 passed in 23.00s ==============================
