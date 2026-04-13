@@ -40,7 +40,10 @@ class WanBEVDecoder(nn.Module):
         else:
             wan_dim = _resolve_attr(wan_transformer.config, "hidden_size", "dim")
         wan_num_heads = _resolve_attr(wan_transformer.config, "num_attention_heads", "num_heads")
-        wan_head_dim = _resolve_attr(wan_transformer.config, "attention_head_dim", "head_dim")
+        if hasattr(wan_transformer.config, "attention_head_dim") or hasattr(wan_transformer.config, "head_dim"):
+            wan_head_dim = _resolve_attr(wan_transformer.config, "attention_head_dim", "head_dim")
+        else:
+            wan_head_dim = wan_dim // wan_num_heads
         hidden_dim = min(512, wan_dim)
 
         self.pose_mlp = PoseMLP(in_dim=25, hidden_dim=hidden_dim, out_dim=wan_dim)

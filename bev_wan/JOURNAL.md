@@ -83,3 +83,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 4 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_dataset_cache_loading.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_checkpoint_roundtrip.py tests/integration/test_inference_teacher.py` → 6 passed
 **Next**: Commit this debug fix, resubmit the 1-GPU STEP 1 job, and watch for the next real-runtime boundary.
 **Decisions**: Kept the fix local to decoder init instead of changing the backbone loader, because the root cause is decoder-side config introspection rather than how Wan itself loads.
+
+## 2026-04-12 20:31  Phase 9.2  STEP 1 failed again on missing head-dim metadata
+
+**What I did**: Read the second STEP 1 slurm log end-to-end and confirmed the job now clears the previous `hidden_size`/`num_attention_heads` issue, then fails one line later because the official Wan `FrozenDict` also omits `attention_head_dim`/`head_dim`. Verified that no training-step artifacts were written yet, so this is still a pure component-construction failure.
+**Tests run**: slurm job `76000` → failed in `WanBEVDecoder.__init__` before first batch
+**Next**: Add a regression test that forces decoder init to derive head dimension from `wan.dim // config.num_heads`, fix that fallback, rerun the decoder and smoke-prep suites, commit, and resubmit STEP 1 again.
+**Decisions**: Treating this as the same config-introspection debug thread, not a new architecture issue, because the failure is still fully localized to decoder init and the root evidence continues to point to mismatched assumptions about official Wan config keys.
+
+## 2026-04-12 20:34  Phase 9.2  Head-dim fallback fix verified locally
+
+**What I did**: Added a second regression test that mimics the official Wan config omitting head-dim metadata, then updated `WanBEVDecoder` to derive `head_dim` from `wan_dim // num_heads` when the config does not expose it directly.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 5 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
+**Next**: Commit this second decoder-init fix and resubmit STEP 1 a third time.
+**Decisions**: Derived head dimension instead of hardcoding 128 so the decoder remains compatible with both the official 14B config and the tiny mock backbone used in CPU tests.

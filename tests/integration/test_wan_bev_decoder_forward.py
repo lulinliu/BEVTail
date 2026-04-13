@@ -103,3 +103,21 @@ def test_decoder_init_supports_official_wan_config_field_names(device):
 
     pose_out = decoder.pose_mlp(torch.zeros(1, 25, device=device))
     assert pose_out.shape == (1, 128)
+
+
+def test_decoder_init_derives_head_dim_when_config_omits_it(device):
+    from bev_wan.models.wan_backbone import MockWanTransformer
+    from bev_wan.models.wan_bev_decoder import WanBEVDecoder
+
+    wan = MockWanTransformer(num_blocks=4, dim=128, num_heads=4, head_dim=32, patch_size=(1, 2, 2)).to(device)
+    wan.config = SimpleNamespace(num_heads=4)
+
+    decoder = WanBEVDecoder(
+        wan,
+        num_perceiver_blocks=2,
+        num_exchange_blocks=1,
+        perceiver_insert_every=2,
+        exchange_insert_at=(3,),
+    ).to(device)
+
+    assert decoder.perceiver_blocks[0].head_dim == 32
