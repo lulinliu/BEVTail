@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/integration/test_inference_teacher.py::test_inference_teacher_outputs_videos_in_unit_range PASSED [100%]
+
+============================== 1 passed in 3.10s ===============================

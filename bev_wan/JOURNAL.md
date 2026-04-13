@@ -55,3 +55,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_freeze_policy.py tests/integration/test_training_step_synthetic.py tests/integration/test_training_step_real_data.py tests/integration/test_checkpoint_roundtrip.py` → 4 passed
 **Next**: Start Phase 8 by writing an inference-teacher red test around the same tiny component stack and a CPU-safe sampler loop.
 **Decisions**: Saved only trainable-module weights in checkpoints; the Phase 7 roundtrip test uses a deterministic frozen mock backbone init so resume correctness does not depend on re-saving frozen Wan weights.
+
+## 2026-04-12 19:50  Phase 8.0  Teacher inference green on CPU
+
+**What I did**: Implemented a minimal teacher-mode inference path with a sigma schedule helper, Euler update helper, denoising loop, VAE decode, and a lightweight `batch_infer.py` CLI placeholder. Added an integration test that runs teacher inference on the tiny mocked component stack and verifies output shape plus `[0, 1]` range.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_inference_teacher.py` → 1 passed
+**Next**: Stop before Phase 9 and wait for user approval, because the next acceptance gate is a smoke training run that requires GPU execution.
+**Decisions**: Kept Phase 8 inference teacher-only and CPU-safe; did not attempt the Phase 9 smoke run because the user explicitly required approval for GPU training jobs.
