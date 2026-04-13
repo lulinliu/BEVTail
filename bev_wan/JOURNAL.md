@@ -188,3 +188,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_training_step_real_data.py tests/integration/test_wan_bev_decoder_forward.py tests/unit/test_wan_backbone_load.py -k 'not requires_gpu and not requires_wan_checkpoints'` → 13 passed, 1 deselected
 **Next**: Preserve the AdamW smoke path, record STEP 1 as passed, and stop again until the user confirms whether the large generated smoke checkpoints may be pruned so STEP 2 can run without further violating the disk-growth guard.
 **Decisions**: Treated the user's message as an explicit override of the earlier `< 80 GB` memory gate for STEP 1, but not as approval to delete large artifacts. I therefore advanced the gate status but kept the disk-growth stop in force.
+
+## 2026-04-12 23:40  Phase 9.9  Pruned oversized STEP 1 artifacts and resumed toward STEP 2
+
+**What I did**: Deleted the two user-approved STEP 1 smoke checkpoints (`phase9_smoke_1gpu_try7` and `phase9_smoke_1gpu_try8`) to bring the workspace back under control before launching the 100-step continuation. Verified the repo dropped back to about `71G`, which clears the earlier disk-growth stop and restores room for the next short-partition run.
+**Tests run**: `rm -f runs/phase9_smoke_1gpu_try7/checkpoints/step_000010.pt runs/phase9_smoke_1gpu_try8/checkpoints/step_000010.pt && du -sh /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN` → `71G`
+**Next**: Submit STEP 2 as a 1-GPU, 100-step AdamW smoke run on the short partition and evaluate whether the loss trends downward over the logged window.
+**Decisions**: Kept the rest of the run directories intact for forensics while removing only the two largest generated artifacts that the user explicitly approved deleting.
+
+## 2026-04-12 23:54  Phase 9.10  STEP 2 passed on 1 GPU for 100 AdamW steps
+
+**What I did**: Submitted the 100-step AdamW smoke continuation on one H200, shortened the requested walltime from 2 hours to 75 minutes for better short-partition scheduling, and let it run to completion. The job finished cleanly in `00:10:49`, reached step 100, held peak memory steady at `85.74 GB`, and showed a clear noisy-but-downward loss trend from the initial `~1.3-1.6` range into a late-run band around `0.68-0.94`, ending at `0.7381`.
+**Tests run**: `sbatch --time=01:15:00 --export=ALL,RUN_NAME=phase9_smoke_1gpu_100step_try1,NUM_STEPS=100,SAVE_EVERY=100 slurm/smoke_10step_1gpu.sbatch` → job `76134` `COMPLETED`; `tail -n 20 runs/phase9_smoke_1gpu_100step_try1/train_log.jsonl` → steps `81-100` logged with continued sub-1.0 losses and final `step 100 loss=0.7381272912`
+**Next**: Add the dedicated 2-GPU STEP 3 sbatch under `slurm/`, commit the STEP 2 gate plus DDP launcher, and run the 10-step 2-GPU verification with `torchrun --nproc_per_node=2`.
+**Decisions**: Kept the training code unchanged for STEP 2 and treated the walltime reduction as a scheduling-only optimization, since the model/data/optimizer path remained identical to STEP 1.
