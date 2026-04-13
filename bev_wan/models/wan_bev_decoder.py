@@ -15,6 +15,14 @@ def _sinusoidal_embedding_1d(dim: int, position: torch.Tensor) -> torch.Tensor:
     return torch.cat([torch.cos(sinusoid), torch.sin(sinusoid)], dim=1)
 
 
+def _resolve_attr(obj: object, *names: str) -> int:
+    for name in names:
+        if hasattr(obj, name):
+            value = getattr(obj, name)
+            return int(value)
+    raise AttributeError(f"could not resolve any of {names!r} from {type(obj).__name__}")
+
+
 class WanBEVDecoder(nn.Module):
     def __init__(
         self,
@@ -27,9 +35,12 @@ class WanBEVDecoder(nn.Module):
         super().__init__()
         self.wan = wan_transformer
 
-        wan_dim = getattr(wan_transformer, "dim", wan_transformer.config.hidden_size)
-        wan_num_heads = getattr(wan_transformer.config, "num_attention_heads", wan_transformer.config.num_attention_heads)
-        wan_head_dim = getattr(wan_transformer.config, "attention_head_dim", wan_dim // wan_num_heads)
+        if hasattr(wan_transformer, "dim"):
+            wan_dim = int(getattr(wan_transformer, "dim"))
+        else:
+            wan_dim = _resolve_attr(wan_transformer.config, "hidden_size", "dim")
+        wan_num_heads = _resolve_attr(wan_transformer.config, "num_attention_heads", "num_heads")
+        wan_head_dim = _resolve_attr(wan_transformer.config, "attention_head_dim", "head_dim")
         hidden_dim = min(512, wan_dim)
 
         self.pose_mlp = PoseMLP(in_dim=25, hidden_dim=hidden_dim, out_dim=wan_dim)

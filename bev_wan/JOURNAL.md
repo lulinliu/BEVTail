@@ -69,3 +69,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_dataset_cache_loading.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_checkpoint_roundtrip.py tests/integration/test_inference_teacher.py tests/integration/test_training_step_real_data.py` → 7 passed in 45.45s
 **Next**: Commit the Phase 9 prep changes, submit `slurm/smoke_10step_1gpu.sbatch`, and debug STEP 1 until the 10-step 1-GPU gate passes or a stop condition triggers.
 **Decisions**: Used the existing Phase 5 caches directly instead of rebuilding anything, kept graph loss disabled in the smoke config to reduce variance and memory during the first real-Wan check, and logged the temporary DDP-only / tensor-preview deviations separately in `CONTRACT_DEVIATIONS.md`.
+
+## 2026-04-12 20:24  Phase 9.1  STEP 1 failed on real Wan config field names
+
+**What I did**: Read the full STEP 1 slurm log and isolated the first real-runtime failure to `WanBEVDecoder.__init__`, before the first training step. Added a focused regression test that reproduces the exact shape of the issue with a config object that has Wan-style `num_heads`/`attention_head_dim` fields but no `hidden_size`.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py -k official_wan_config_field_names` → 1 failed (expected red)
+**Next**: Fix the decoder's Wan config introspection to avoid eager fallback evaluation, rerun the targeted decoder test plus the touched smoke-prep suite, commit the debug fix, and resubmit STEP 1.
+**Decisions**: Root-cause hypothesis is that `getattr(..., default)` is evaluating `wan_transformer.config.hidden_size` and `wan_transformer.config.num_attention_heads` eagerly even when `wan_transformer.dim` exists, which breaks on the official Wan `FrozenDict` config layout.
+
+## 2026-04-12 20:28  Phase 9.1  Decoder config fix verified locally
+
+**What I did**: Updated `WanBEVDecoder` to resolve Wan dimensions and attention metadata through explicit attribute fallbacks that match both the mock backbone and the official Wan config layout, then tightened the new regression test to assert the public pose-embedding shape instead of an internal field name.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 4 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_dataset_cache_loading.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_checkpoint_roundtrip.py tests/integration/test_inference_teacher.py` → 6 passed
+**Next**: Commit this debug fix, resubmit the 1-GPU STEP 1 job, and watch for the next real-runtime boundary.
+**Decisions**: Kept the fix local to decoder init instead of changing the backbone loader, because the root cause is decoder-side config introspection rather than how Wan itself loads.
