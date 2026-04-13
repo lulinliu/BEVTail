@@ -42,49 +42,49 @@ def training_step(batch, components, scheduler, loss_weights):
         target_frames_flat = rearrange(target_frames, "b n t c h w -> (b n) c t h w")
         target_latents = components.wan_vae.encode(target_frames_flat)
 
-    bev_features, _ = components.bev_encoder(
-        cam_features=cam_latents,
-        cam_depths=all_depths,
-        cam_intrinsics=all_intrinsics,
-        cam_extrinsics=all_extrinsics,
-    )
-    bev_depth_head_out = components.bev_depth_head(bev_features)
-
-    bev_tokens_per_view = []
-    for target_index in range(target_intrinsics.shape[1]):
-        tokens = components.frustum_sampler(
-            bev_features=bev_features,
-            cam_intrinsics=target_intrinsics[:, target_index],
-            cam_extrinsics=target_extrinsics[:, target_index],
-            image_size=(height, width),
-        )
-        bev_tokens_per_view.append(components.bev_projector(tokens))
-    bev_tokens = torch.cat(bev_tokens_per_view, dim=0)
-
-    pose_25d = torch.cat(
-        [
-            target_extrinsics.reshape(batch_size, 5, 16),
-            target_intrinsics.reshape(batch_size, 5, 9),
-        ],
-        dim=-1,
-    ).reshape(batch_size * 5, 25)
-
-    sample_count = target_latents.shape[0]
-    timesteps = torch.rand(sample_count, device=device, dtype=torch.float32)
-    sigmas = scheduler.sigmas_for(timesteps)
-    noisy_latents, _, velocity_target = add_flow_matching_noise(target_latents, sigmas)
-
-    text_emb_expanded = text_emb.unsqueeze(1).expand(batch_size, 5, -1, -1).reshape(
-        batch_size * 5,
-        text_emb.shape[1],
-        text_emb.shape[2],
-    )
-    text_mask_expanded = text_mask.unsqueeze(1).expand(batch_size, 5, -1).reshape(batch_size * 5, text_mask.shape[1])
-
     autocast_context = (
         torch.autocast(device_type="cuda", dtype=dtype_compute) if device.type == "cuda" else nullcontext()
     )
     with autocast_context:
+        bev_features, _ = components.bev_encoder(
+            cam_features=cam_latents,
+            cam_depths=all_depths,
+            cam_intrinsics=all_intrinsics,
+            cam_extrinsics=all_extrinsics,
+        )
+        bev_depth_head_out = components.bev_depth_head(bev_features)
+
+        bev_tokens_per_view = []
+        for target_index in range(target_intrinsics.shape[1]):
+            tokens = components.frustum_sampler(
+                bev_features=bev_features,
+                cam_intrinsics=target_intrinsics[:, target_index],
+                cam_extrinsics=target_extrinsics[:, target_index],
+                image_size=(height, width),
+            )
+            bev_tokens_per_view.append(components.bev_projector(tokens))
+        bev_tokens = torch.cat(bev_tokens_per_view, dim=0)
+
+        pose_25d = torch.cat(
+            [
+                target_extrinsics.reshape(batch_size, 5, 16),
+                target_intrinsics.reshape(batch_size, 5, 9),
+            ],
+            dim=-1,
+        ).reshape(batch_size * 5, 25)
+
+        sample_count = target_latents.shape[0]
+        timesteps = torch.rand(sample_count, device=device, dtype=torch.float32)
+        sigmas = scheduler.sigmas_for(timesteps)
+        noisy_latents, _, velocity_target = add_flow_matching_noise(target_latents, sigmas)
+
+        text_emb_expanded = text_emb.unsqueeze(1).expand(batch_size, 5, -1, -1).reshape(
+            batch_size * 5,
+            text_emb.shape[1],
+            text_emb.shape[2],
+        )
+        text_mask_expanded = text_mask.unsqueeze(1).expand(batch_size, 5, -1).reshape(batch_size * 5, text_mask.shape[1])
+
         velocity_pred = components.wan_bev_decoder(
             noisy_latents=noisy_latents,
             timesteps=timesteps,

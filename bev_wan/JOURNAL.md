@@ -160,3 +160,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 7 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/unit/test_wan_backbone_load.py -k 'not requires_gpu and not requires_wan_checkpoints'` → 5 passed, 1 deselected
 **Next**: Commit the checkpointing change and resubmit STEP 1 again.
 **Decisions**: Started with activation checkpointing alone instead of simultaneously changing parameter dtypes, so the next real run will tell us whether docs-parity checkpointing is sufficient before we reach for a second memory lever.
+
+## 2026-04-12 21:10  Phase 9.8  STEP 1 ran end-to-end but failed the memory gate
+
+**What I did**: Observed the seventh STEP 1 run complete all 10 training steps and write both `train_log.jsonl` and `checkpoints/step_000010.pt`, which means the real-Wan forward/backward/checkpoint path is now working. The remaining failure is purely acceptance-gate level: logged peak memory reached about `95.44 GB`, above the user-approved `< 80 GB` target.
+**Tests run**: slurm job `76063` → real 10-step run completed, checkpoint saved, memory gate failed (`95.44 GB`)
+**Next**: Reduce CUDA memory further by moving the trainable BEV/conditioning modules to bf16 and broadening the autocast region, rerun CPU smoke/training regressions, then resubmit STEP 1.
+**Decisions**: Classified this as a gate failure rather than a code-path failure because there were no NaNs, the checkpoint file was written, and the loop reached step 10 successfully.
+
+## 2026-04-12 21:13  Phase 9.8  CUDA bf16 trainable-path compression verified locally
+
+**What I did**: Updated the CUDA training build to store trainable BEV modules and the BEV-conditioned decoder in bf16, and widened the runtime autocast scope so the BEV encoder, depth head, frustum sampler, projector, and decoder all execute consistently inside the same bf16 compute region on GPU.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_training_step_synthetic.py tests/integration/test_training_step_real_data.py tests/smoke/test_smoke_train_loop.py` → 3 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py tests/unit/test_wan_backbone_load.py -k 'not requires_gpu and not requires_wan_checkpoints'` → 10 passed, 1 deselected
+**Next**: Cancel the previous gate-failed STEP 1 run if it is still holding resources, commit the bf16 memory change, and rerun STEP 1.
+**Decisions**: Chose bf16 storage/computation for the trainable modules as the second memory lever because the docs' memory budget assumes bf16 for these additions, and the remaining gap after checkpointing was about 15 GB.

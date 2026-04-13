@@ -108,6 +108,11 @@ def build_components(config: TrainingConfig, device: torch.device):
         exchange_insert_at=config.model.exchange_insert_at,
     ).to(device)
     if device.type == "cuda":
+        bev_encoder.to(dtype=torch.bfloat16)
+        bev_depth_head.to(dtype=torch.bfloat16)
+        frustum_sampler.to(dtype=torch.bfloat16)
+        bev_projector.to(dtype=torch.bfloat16)
+        wan_bev_decoder.to(dtype=torch.bfloat16)
         wan_bev_decoder.enable_gradient_checkpointing()
 
     components = SimpleNamespace(
