@@ -1,5 +1,5 @@
-Current phase: 5
-Phase 5 progress: inspecting reusable data helpers and preparing dataset/cache red tests
-Last passing gate: Phase 4
+Current phase: 6
+Phase 6 progress: preparing loss-module red tests
+Last passing gate: Phase 5
 Open questions: none
 Blocked on: none

@@ -49,3 +49,18 @@ def has_cuda() -> bool:
     import torch
 
     return torch.cuda.is_available()
+
+
+@pytest.fixture(scope="session")
+def real_data_root() -> Path:
+    return Path("/scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid")
+
+
+@pytest.fixture(scope="session")
+def sample_uuid() -> str:
+    return "0019ded5-41bf-48da-9f66-0e46e31e234e"
+
+
+@pytest.fixture(scope="session")
+def sample_uuid_dir(real_data_root: Path, sample_uuid: str) -> Path:
+    return real_data_root / sample_uuid

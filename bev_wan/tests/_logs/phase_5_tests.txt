@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 4 items
+
+tests/unit/test_lidar_bev_projection.py::test_project_points_to_bev_places_points_in_expected_cells PASSED [ 25%]
+tests/unit/test_lidar_bev_projection.py::test_project_points_to_bev_keeps_max_height_per_cell PASSED [ 50%]
+tests/unit/test_dataset_shapes.py::test_dataset_returns_contract_shapes_for_real_uuid PASSED [ 75%]
+tests/unit/test_collate.py::test_collate_6cam_wan_stacks_batch_dimension PASSED [100%]
+
+============================== 4 passed in 30.65s ==============================
