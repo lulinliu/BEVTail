@@ -97,3 +97,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 5 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
 **Next**: Commit this second decoder-init fix and resubmit STEP 1 a third time.
 **Decisions**: Derived head dimension instead of hardcoding 128 so the decoder remains compatible with both the official 14B config and the tiny mock backbone used in CPU tests.
+
+## 2026-04-12 20:37  Phase 9.3  STEP 1 reached real Wan block loop, then failed on fp32 time embedding contract
+
+**What I did**: Read the third STEP 1 slurm log and confirmed the job now passes component construction, starts the real training forward path, and reaches the official Wan attention block loop before failing. Compared the stack trace against `Wan2.1/wan/modules/model.py` and found the exact contract mismatch: the official Wan block asserts that time-conditioning tensors `e`/`e0` stay in `float32`, while our manual decoder path was feeding a lower-precision dtype.
+**Tests run**: slurm job `76001` → failed in `wan.modules.model.WanAttentionBlock.forward` on `assert e.dtype == torch.float32`
+**Next**: Add a regression test for `_prepare_time(...)` under bf16 weights, make the decoder mirror Wan's fp32 time-embedding path, rerun decoder/smoke CPU tests, commit, and resubmit STEP 1.
+**Decisions**: This is a new failure mode, not a repeat of the config-introspection issue, so the stop-condition for "same reason 3 times" is not triggered. The fix should stay in `WanBEVDecoder._prepare_time(...)` because the official Wan forward already documents the expected dtype handling there.
+
+## 2026-04-12 20:39  Phase 9.3  FP32 time-embedding fix verified locally
+
+**What I did**: Added a regression test that forces `_prepare_time(...)` through a bf16-weight mock backbone and then updated the decoder to mirror the official Wan path: on CUDA, time embeddings run under fp32 autocast; on CPU tests, inputs follow the module weight dtype and outputs are promoted back to fp32 before entering the block loop.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 6 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
+**Next**: Commit the fp32 time-conditioning fix and resubmit STEP 1 again.
+**Decisions**: Kept the CPU branch lightweight and test-oriented while matching the official CUDA contract exactly where the real runtime cares, instead of forcing the whole mock model back to fp32.

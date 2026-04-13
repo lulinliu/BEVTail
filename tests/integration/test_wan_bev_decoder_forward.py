@@ -121,3 +121,25 @@ def test_decoder_init_derives_head_dim_when_config_omits_it(device):
     ).to(device)
 
     assert decoder.perceiver_blocks[0].head_dim == 32
+
+
+def test_prepare_time_matches_official_fp32_contract(device):
+    from bev_wan.models.wan_backbone import MockWanTransformer
+    from bev_wan.models.wan_bev_decoder import WanBEVDecoder
+
+    wan = MockWanTransformer(num_blocks=4, dim=128, num_heads=4, head_dim=32, patch_size=(1, 2, 2)).to(
+        device=device,
+        dtype=torch.bfloat16,
+    )
+    decoder = WanBEVDecoder(
+        wan,
+        num_perceiver_blocks=2,
+        num_exchange_blocks=1,
+        perceiver_insert_every=2,
+        exchange_insert_at=(3,),
+    ).to(device)
+
+    e, e0 = decoder._prepare_time(torch.rand(2, device=device))
+
+    assert e.dtype == torch.float32
+    assert e0.dtype == torch.float32

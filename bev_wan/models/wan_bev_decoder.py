@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import torch
 import torch.nn as nn
 
@@ -83,9 +85,17 @@ class WanBEVDecoder(nn.Module):
         if hasattr(self.wan, "freq_dim") and hasattr(self.wan, "time_projection"):
             dim = int(getattr(self.wan, "freq_dim"))
             time_input = _sinusoidal_embedding_1d(dim, timesteps.float())
-            e = self.wan.time_embedding(time_input)
-            e0 = self.wan.time_projection(e).unflatten(1, (6, e.shape[-1]))
-            return e, e0
+            if timesteps.device.type == "cuda":
+                autocast_context = torch.cuda.amp.autocast(dtype=torch.float32)
+                time_input = time_input.float()
+            else:
+                autocast_context = nullcontext()
+                time_weight_dtype = next(self.wan.time_embedding.parameters()).dtype
+                time_input = time_input.to(dtype=time_weight_dtype)
+            with autocast_context:
+                e = self.wan.time_embedding(time_input)
+                e0 = self.wan.time_projection(e).unflatten(1, (6, e.shape[-1]))
+            return e.float(), e0.float()
         e = timesteps[:, None]
         e0 = timesteps[:, None, None]
         return e, e0
