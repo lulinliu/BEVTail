@@ -34,3 +34,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_lidar_bev_projection.py tests/unit/test_dataset_shapes.py tests/unit/test_collate.py` → 4 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m bev_wan.scripts.build_lidar_bev_cache --data-root /scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid --output-root runs/phase5_cache_smoke/lidar_bev_cache --max-uuids 10` → 10 cache files written; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m bev_wan.scripts.build_camera_lidar_depth_cache --data-root /scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid --output-root runs/phase5_cache_smoke/camera_lidar_depth_cache --height 384 --width 672 --max-uuids 10` → 60 cache files written
 **Next**: Start Phase 6 by writing failing tests for flow matching, BEV depth, and view-graph losses.
 **Decisions**: Kept dataset outputs in the documented `float32`/`bfloat16` dtypes, but saved camera depth caches in `float16` on disk so the full 10-UUID gate stayed below the 10 GB disk-growth stop condition.
+
+## 2026-04-12 19:21  Phase 6.0  Blocked on view-graph tensor-order conflict
+
+**What I did**: Read the Phase 6 loss spec and cross-checked it against the training pipeline before writing the first loss tests. Found a contract conflict in the `view_graph` path: `docs/modules/losses.md` defines `all_views` as `(B, 6, 3, T, H, W)` and indexes it as `all_views[b, i, :, t]`, while `docs/03_training_pipeline.md` constructs `full_views` as `(B, 6, T, 3, H, W)` before calling `compute_view_graph_loss(...)`.
+**Tests run**: none for Phase 6 yet; stopped before writing red tests because the module boundary is ambiguous.
+**Next**: Wait for user confirmation on the canonical `all_views` order for `compute_view_graph_loss`, then write the Phase 6 red tests against that confirmed contract.
+**Decisions**: Did not guess or auto-normalize both layouts because the user explicitly asked for exact contract matching and to stop on contract issues.
+
+## 2026-04-12 19:38  Phase 6.1  Loss modules green after contract clarification
+
+**What I did**: Added the Phase 6 red tests for flow matching, BEV depth supervision, and view-graph consistency, then implemented `flow_match.py`, `depth_bev.py`, and `view_graph.py` against the user-confirmed `all_views: (B, 6, T, 3, H, W)` contract. Also recorded the resolved doc ambiguity in `CONTRACT_DEVIATIONS.md`.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_flow_match_loss.py tests/unit/test_depth_bev_loss.py tests/unit/test_view_graph_loss.py` → 9 passed
+**Next**: Start Phase 7 by writing synthetic training-step and checkpoint-roundtrip integration tests around a tiny mocked component stack.
+**Decisions**: Kept the view-graph implementation simple and BEV-ground-plane based for v1, matching the spec’s stated approximation rather than trying to infer per-cell heights.

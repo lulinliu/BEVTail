@@ -16,3 +16,10 @@
 - **Why**: The official current Wan2.1-T2V-14B download uses sharded safetensors.
 - **Reversible**: Yes. The verifier can be simplified if the project standardizes on one packaging format later.
 
+## 2026-04-12 19:35  Phase 6  Resolved ambiguous `all_views` ordering for view-graph loss
+
+- **Doc section**: `docs/modules/losses.md` vs `docs/03_training_pipeline.md`
+- **Doc said**: `docs/modules/losses.md` described `all_views` as `(B, 6, 3, T, H, W)` and indexed `all_views[b, i, :, t]`, while `docs/03_training_pipeline.md` passed `full_views` as `(B, 6, T, 3, H, W)`.
+- **Actual implementation**: Treat `all_views` canonically as `(B, 6, T, 3, H, W)` and index per-frame RGB as `all_views[b, i, t]`.
+- **Why**: The user confirmed `T` before `C` is the intended contract and that the module doc was the outlier.
+- **Reversible**: Yes. This is only a local resolution note; if future docs standardize differently, the loss wrapper can adapt, but we are matching the user-confirmed pipeline contract now.

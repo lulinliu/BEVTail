@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 9 items
+
+tests/unit/test_flow_match_loss.py::test_add_flow_matching_noise_matches_sigma_endpoints PASSED [ 11%]
+tests/unit/test_flow_match_loss.py::test_flow_match_loss_zero_at_perfect_prediction PASSED [ 22%]
+tests/unit/test_flow_match_loss.py::test_flow_match_loss_finite_gradient PASSED [ 33%]
+tests/unit/test_depth_bev_loss.py::test_depth_bev_loss_zero_when_prediction_matches_gt PASSED [ 44%]
+tests/unit/test_depth_bev_loss.py::test_depth_bev_loss_masks_zero_lidar_cells PASSED [ 55%]
+tests/unit/test_depth_bev_loss.py::test_depth_bev_loss_temporal_subsample_aligns_to_prediction PASSED [ 66%]
+tests/unit/test_view_graph_loss.py::test_view_graph_loss_skips_edges_with_small_overlap PASSED [ 77%]
+tests/unit/test_view_graph_loss.py::test_view_graph_loss_zero_for_identical_views PASSED [ 88%]
+tests/unit/test_view_graph_loss.py::test_view_graph_loss_backpropagates_to_views PASSED [100%]
+
+============================== 9 passed in 6.22s ===============================
