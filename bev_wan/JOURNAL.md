@@ -209,3 +209,10 @@
 **Tests run**: `sbatch --export=ALL,RUN_NAME=phase9_smoke_2gpu_try1,NUM_STEPS=10,SAVE_EVERY=10 slurm/smoke_10step_2gpu.sbatch` → job `76152` `COMPLETED` in `00:06:24`; `find runs/phase9_smoke_2gpu_try1 -maxdepth 2 -type f` → only `train_log.jsonl` plus `checkpoints/step_000010.pt`
 **Next**: Stop and wait for user confirmation before STEP 4, because the new DDP checkpoint pushed the repo back up to `86G`, which is another `>10 GB` increase from the `71G` post-cleanup baseline.
 **Decisions**: Treated the single checkpoint file in `runs/phase9_smoke_2gpu_try1/checkpoints/` as sufficient evidence that only rank 0 saved, but did not delete either the 1-GPU 100-step or 2-GPU 10-step smoke checkpoints without user approval.
+
+## 2026-04-13 00:06  Phase 9.12  Pruned STEP 2/3 checkpoints and resumed toward STEP 4
+
+**What I did**: Deleted the two user-approved smoke checkpoints from `phase9_smoke_1gpu_100step_try1` and `phase9_smoke_2gpu_try1` so the repo returned to the pre-run size envelope before the final 2-GPU 100-step attempt. Verified the workspace dropped back to `71G`, clearing the disk-growth guard for one more short-partition run.
+**Tests run**: `rm -f runs/phase9_smoke_1gpu_100step_try1/checkpoints/step_000100.pt runs/phase9_smoke_2gpu_try1/checkpoints/step_000010.pt && du -sh /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN` → `71G`
+**Next**: Submit STEP 4 as a 2-GPU, 100-step AdamW DDP smoke run and evaluate whether its loss trend matches the 1-GPU 100-step behavior within noise.
+**Decisions**: Removed only the large generated checkpoint artifacts, keeping the train logs and run directories in place for postmortem comparison across STEP 2 and STEP 3.

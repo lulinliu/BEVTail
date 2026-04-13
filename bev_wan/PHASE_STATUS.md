@@ -1,5 +1,5 @@
 Current phase: 9
-Phase 9 progress: STEP 3 passed; stopped before STEP 4 because repo size climbed back to 86G
+Phase 9 progress: STEP 4 2-GPU 100-step AdamW smoke run about to be submitted
 Last passing gate: Phase 8
 Open questions: none
-Blocked on: user confirmation after >10 GB disk growth from new Phase 9 smoke checkpoint artifacts
+Blocked on: none
