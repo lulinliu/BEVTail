@@ -47,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
         torch.save(
             {
                 "emb": emb[0].cpu().to(torch.bfloat16),
+                "mask": mask[0].cpu(),
                 "attention_mask": mask[0].cpu(),
                 "prompt": prompt,
             },

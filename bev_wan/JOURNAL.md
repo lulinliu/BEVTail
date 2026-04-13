@@ -62,3 +62,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_inference_teacher.py` → 1 passed
 **Next**: Stop before Phase 9 and wait for user approval, because the next acceptance gate is a smoke training run that requires GPU execution.
 **Decisions**: Kept Phase 8 inference teacher-only and CPU-safe; did not attempt the Phase 9 smoke run because the user explicitly required approval for GPU training jobs.
+
+## 2026-04-12 20:18  Phase 9.0  Smoke runtime prep green on CPU
+
+**What I did**: Added cache-backed dataset loading for the Phase 5 LiDAR-BEV and per-camera depth caches, DDP-safe checkpoint save/load unwrapping, minimal `configs/smoke.py`, and the new `training/distributed.py`, `training/preview.py`, and `training/train.py` smoke entrypoints. I also added a CPU smoke test that monkeypatches in the tiny mocked components and writes real `train_log.jsonl` plus checkpoint artifacts, then prepared the 1-GPU STEP 1 sbatch and 2-UUID allowlist under `slurm/`.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_dataset_cache_loading.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py tests/integration/test_checkpoint_roundtrip.py tests/integration/test_inference_teacher.py tests/integration/test_training_step_real_data.py` → 7 passed in 45.45s
+**Next**: Commit the Phase 9 prep changes, submit `slurm/smoke_10step_1gpu.sbatch`, and debug STEP 1 until the 10-step 1-GPU gate passes or a stop condition triggers.
+**Decisions**: Used the existing Phase 5 caches directly instead of rebuilding anything, kept graph loss disabled in the smoke config to reduce variance and memory during the first real-Wan check, and logged the temporary DDP-only / tensor-preview deviations separately in `CONTRACT_DEVIATIONS.md`.

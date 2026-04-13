@@ -14,7 +14,12 @@ TRAINABLE_MODULE_NAMES = (
 )
 
 
+def _unwrap_module(module):
+    return getattr(module, "module", module)
+
+
 def _module_state_for_save(name: str, module) -> dict[str, torch.Tensor]:
+    module = _unwrap_module(module)
     state = module.state_dict()
     if name != "wan_bev_decoder":
         return state
@@ -44,7 +49,7 @@ def load_checkpoint(checkpoint_path: Path | str, components, optimizer=None) -> 
     for name, state_dict in checkpoint.get("modules", {}).items():
         if not hasattr(components, name):
             continue
-        getattr(components, name).load_state_dict(state_dict, strict=False)
+        _unwrap_module(getattr(components, name)).load_state_dict(state_dict, strict=False)
     if optimizer is not None and "optimizer" in checkpoint:
         optimizer.load_state_dict(checkpoint["optimizer"])
     return int(checkpoint["step"])

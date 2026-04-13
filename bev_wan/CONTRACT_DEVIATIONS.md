@@ -23,3 +23,19 @@
 - **Actual implementation**: Treat `all_views` canonically as `(B, 6, T, 3, H, W)` and index per-frame RGB as `all_views[b, i, t]`.
 - **Why**: The user confirmed `T` before `C` is the intended contract and that the module doc was the outlier.
 - **Reversible**: Yes. This is only a local resolution note; if future docs standardize differently, the loss wrapper can adapt, but we are matching the user-confirmed pipeline contract now.
+
+## 2026-04-12 20:18  Phase 9  Distributed smoke path uses DDP before any FSDP sharding
+
+- **Doc section**: `docs/06_implementation_plan.md` Phase 7.5, `docs/05_repository_layout.md` `training/distributed.py`
+- **Doc said**: `training/distributed.py` should provide the FSDP setup for training.
+- **Actual implementation**: The initial smoke path wraps trainable modules with `DistributedDataParallel` and leaves FSDP unimplemented for now.
+- **Why**: The user-approved Phase 9 ladder explicitly asks for 1-GPU verification first and then a 2-GPU DDP verification pass. DDP is the shortest safe path to validate gradient synchronization and checkpointing on short jobs before introducing FSDP complexity.
+- **Reversible**: Yes. `training/distributed.py` is isolated and can be upgraded to FSDP wrapping later without changing module contracts.
+
+## 2026-04-12 20:18  Phase 9  Preview hook currently saves tensors instead of MP4 videos
+
+- **Doc section**: `docs/05_repository_layout.md`, `docs/03_training_pipeline.md`
+- **Doc said**: `training/preview.py` should generate preview videos during training.
+- **Actual implementation**: The preview hook is a lightweight placeholder that saves preview tensors to disk when enabled; the smoke configs currently disable preview generation entirely.
+- **Why**: Phase 9 smoke gates focus on forward/backward stability, memory, DDP synchronization, and checkpointing. Deferring video serialization keeps the short-partition jobs simpler while the real training path is being validated.
+- **Reversible**: Yes. The preview hook can be swapped to MP4 writing later without affecting the training step or checkpoint contracts.

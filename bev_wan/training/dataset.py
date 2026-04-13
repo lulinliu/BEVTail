@@ -48,6 +48,21 @@ def _intrinsics_matrix(raw_intrinsics: dict[str, float], output_size: tuple[int,
     return matrix
 
 
+def _load_cached_tensor(cache_path: Path) -> torch.Tensor:
+    if not cache_path.exists():
+        raise FileNotFoundError(f"missing cache file: {cache_path}")
+    tensor = torch.load(cache_path, map_location="cpu", weights_only=False)
+    if not isinstance(tensor, torch.Tensor):
+        raise TypeError(f"expected tensor cache at {cache_path}, found {type(tensor).__name__}")
+    return tensor
+
+
+def _select_cached_frames(cache_tensor: torch.Tensor, frame_indices: list[int], *, dtype: torch.dtype) -> torch.Tensor:
+    index_tensor = torch.tensor(frame_indices, dtype=torch.long)
+    selected = cache_tensor.index_select(0, index_tensor)
+    return selected.to(dtype=dtype)
+
+
 class SixCamBEVDataset(Dataset):
     def __init__(self, config: DataConfig):
         self.config = config
@@ -61,6 +76,20 @@ class SixCamBEVDataset(Dataset):
 
     def __len__(self) -> int:
         return len(self.uuid_dirs)
+
+    def _load_camera_depth_frames(self, uuid: str, semantic_name: str, lidar_indices: list[int]) -> torch.Tensor:
+        if self.config.camera_lidar_depth_cache_root is None:
+            raise FileNotFoundError("camera_lidar_depth_cache_root is not configured")
+        cache_path = Path(self.config.camera_lidar_depth_cache_root) / uuid / f"{semantic_name}_depth.pt"
+        cache_tensor = _load_cached_tensor(cache_path)
+        return _select_cached_frames(cache_tensor, lidar_indices, dtype=torch.float32)
+
+    def _load_lidar_bev_frames(self, uuid: str, lidar_indices: list[int]) -> torch.Tensor:
+        if self.config.lidar_bev_cache_root is None:
+            raise FileNotFoundError("lidar_bev_cache_root is not configured")
+        cache_path = Path(self.config.lidar_bev_cache_root) / f"{uuid}.pt"
+        cache_tensor = _load_cached_tensor(cache_path)
+        return _select_cached_frames(cache_tensor, lidar_indices, dtype=torch.float32)
 
     def __getitem__(self, index: int) -> dict:
         uuid_dir = self.uuid_dirs[index]
@@ -87,17 +116,23 @@ class SixCamBEVDataset(Dataset):
                 frame_indices,
                 output_size=self.config.output_size,
             )
-            depth_frames = [
-                project_lidar_to_camera_depth(
-                    uuid_dir,
-                    semantic_name,
-                    lidar_index=lidar_index,
-                    output_size=self.config.output_size,
-                    intrinsics_path=metadata.intrinsics_path,
-                    extrinsics_path=metadata.extrinsics_path,
+            if self.config.camera_lidar_depth_cache_root is not None:
+                depth_frames_tensor = self._load_camera_depth_frames(metadata.uuid, semantic_name, lidar_indices)
+            else:
+                depth_frames_tensor = torch.stack(
+                    [
+                        project_lidar_to_camera_depth(
+                            uuid_dir,
+                            semantic_name,
+                            lidar_index=lidar_index,
+                            output_size=self.config.output_size,
+                            intrinsics_path=metadata.intrinsics_path,
+                            extrinsics_path=metadata.extrinsics_path,
+                        )
+                        for lidar_index in lidar_indices
+                    ],
+                    dim=0,
                 )
-                for lidar_index in lidar_indices
-            ]
             sensor_name = SEMANTIC_TO_SENSOR[semantic_name]
             raw_intrinsics = _raw_camera_intrinsics(
                 uuid_dir,
@@ -110,14 +145,17 @@ class SixCamBEVDataset(Dataset):
             ).to(torch.float32)
 
             all_frames.append(frames)
-            all_depths.append(torch.stack(depth_frames, dim=0))
+            all_depths.append(depth_frames_tensor)
             all_intrinsics.append(intrinsics)
             all_extrinsics.append(extrinsics)
 
-        lidar_bev_gt = torch.stack(
-            [project_lidar_index_to_bev(uuid_dir, lidar_index) for lidar_index in lidar_indices],
-            dim=0,
-        )
+        if self.config.lidar_bev_cache_root is not None:
+            lidar_bev_gt = self._load_lidar_bev_frames(metadata.uuid, lidar_indices)
+        else:
+            lidar_bev_gt = torch.stack(
+                [project_lidar_index_to_bev(uuid_dir, lidar_index) for lidar_index in lidar_indices],
+                dim=0,
+            )
 
         if self.config.text_emb_cache_root is None:
             raise ValueError("text_emb_cache_root must be configured")

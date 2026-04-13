@@ -1,5 +1,5 @@
 Current phase: 9
-Phase 9 progress: blocked pending user approval for GPU smoke training run
+Phase 9 progress: STEP 1 single-GPU smoke submission prep complete
 Last passing gate: Phase 8
 Open questions: none
-Blocked on: user approval for Phase 9 GPU smoke training
+Blocked on: none

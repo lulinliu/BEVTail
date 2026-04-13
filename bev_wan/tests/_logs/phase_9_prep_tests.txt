@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 7 items
+
+tests/unit/test_dataset_cache_loading.py::test_dataset_reads_lidar_and_depth_from_cache PASSED [ 14%]
+tests/unit/test_dataset_cache_loading.py::test_dataset_raises_if_cache_file_missing PASSED [ 28%]
+tests/smoke/test_smoke_train_loop.py::test_run_training_writes_log_and_checkpoint PASSED [ 42%]
+tests/integration/test_training_step_synthetic.py::test_training_step_decreases_loss PASSED [ 57%]
+tests/integration/test_checkpoint_roundtrip.py::test_checkpoint_save_load_resume PASSED [ 71%]
+tests/integration/test_inference_teacher.py::test_inference_teacher_outputs_videos_in_unit_range PASSED [ 85%]
+tests/integration/test_training_step_real_data.py::test_real_data_one_step PASSED [100%]
+
+============================== 7 passed in 45.45s ==============================
