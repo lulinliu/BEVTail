@@ -1,5 +1,5 @@
 Current phase: 9
-Phase 9 progress: STEP 1 pending-job resubmission with shorter walltime
+Phase 9 progress: STEP 1 RoPE-device fix ready for resubmission
 Last passing gate: Phase 8
 Open questions: none
 Blocked on: none

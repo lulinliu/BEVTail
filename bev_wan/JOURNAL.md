@@ -118,3 +118,17 @@
 **Tests run**: none; scheduling-only change
 **Next**: Cancel the still-pending oversized STEP 1 job and resubmit the shorter-walltime version.
 **Decisions**: Treated this as a scheduling optimization, not a code-path change; the functional debug thread remains unchanged.
+
+## 2026-04-12 20:46  Phase 9.5  STEP 1 failed on Wan RoPE freqs staying on CPU
+
+**What I did**: Read the shortened-walltime STEP 1 log and confirmed the job now survives all prior decoder-init and time-conditioning issues, enters the official Wan self-attention path, and then fails inside `rope_apply(...)` because `freqs` stayed on CPU while the hidden states were on `cuda:0`. Compared this directly against the official `WanModel.forward`, which explicitly moves `self.freqs` onto the patch-embedding device before the block loop.
+**Tests run**: slurm job `76038` → failed in `wan.modules.model.rope_apply` with mixed CPU/CUDA tensors
+**Next**: Mirror the official `self.freqs.device != device` handling in `WanBEVDecoder.forward`, rerun the decoder/smoke CPU tests, commit, and resubmit STEP 1.
+**Decisions**: Treating this as another faithful-forward-parity bug in the manual Wan block loop, not as a tensor-contract problem in the BEV modules themselves.
+
+## 2026-04-12 20:48  Phase 9.5  RoPE freqs device fix verified locally
+
+**What I did**: Added the official Wan-style `self.freqs.device != device` handling into `WanBEVDecoder.forward`, so the decoder now moves RoPE frequency tables onto the active latent device before entering the block loop.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 6 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
+**Next**: Commit the RoPE-device fix and resubmit STEP 1 again.
+**Decisions**: Chose to mutate `self.wan.freqs` in place, matching the upstream Wan forward path, rather than passing around an ephemeral moved copy every block call.

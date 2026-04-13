@@ -108,6 +108,15 @@ class WanBEVDecoder(nn.Module):
         context_lens = text_mask.sum(dim=1).long() if text_mask is not None else None
         return context, context_lens
 
+    def _prepare_freqs(self, device: torch.device) -> torch.Tensor | None:
+        freqs = getattr(self.wan, "freqs", None)
+        if freqs is None:
+            return None
+        if freqs.device != device:
+            freqs = freqs.to(device)
+            self.wan.freqs = freqs
+        return freqs
+
     def forward(
         self,
         noisy_latents: torch.Tensor,
@@ -120,6 +129,7 @@ class WanBEVDecoder(nn.Module):
         hidden, seq_lens, grid_sizes = self._patchify(noisy_latents)
         e, e0 = self._prepare_time(timesteps)
         context, context_lens = self._prepare_context(text_emb, text_mask)
+        freqs = self._prepare_freqs(noisy_latents.device)
 
         pose_emb = self.pose_mlp(pose_25d)
         hidden = hidden + pose_emb.unsqueeze(1)
@@ -132,7 +142,7 @@ class WanBEVDecoder(nn.Module):
                 e=e0,
                 seq_lens=seq_lens,
                 grid_sizes=grid_sizes,
-                freqs=getattr(self.wan, "freqs", None),
+                freqs=freqs,
                 context=context,
                 context_lens=context_lens,
             )
