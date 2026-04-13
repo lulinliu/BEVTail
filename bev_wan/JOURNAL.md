@@ -202,3 +202,10 @@
 **Tests run**: `sbatch --time=01:15:00 --export=ALL,RUN_NAME=phase9_smoke_1gpu_100step_try1,NUM_STEPS=100,SAVE_EVERY=100 slurm/smoke_10step_1gpu.sbatch` → job `76134` `COMPLETED`; `tail -n 20 runs/phase9_smoke_1gpu_100step_try1/train_log.jsonl` → steps `81-100` logged with continued sub-1.0 losses and final `step 100 loss=0.7381272912`
 **Next**: Add the dedicated 2-GPU STEP 3 sbatch under `slurm/`, commit the STEP 2 gate plus DDP launcher, and run the 10-step 2-GPU verification with `torchrun --nproc_per_node=2`.
 **Decisions**: Kept the training code unchanged for STEP 2 and treated the walltime reduction as a scheduling-only optimization, since the model/data/optimizer path remained identical to STEP 1.
+
+## 2026-04-13 00:04  Phase 9.11  STEP 3 passed on 2 GPUs and re-triggered the disk-growth guard
+
+**What I did**: Ran the 2-GPU DDP smoke verification with `torchrun --nproc_per_node=2` on one H200 node and confirmed the distributed path end-to-end. The main-process log recorded `world_size=2`, peak memory around `90.64 GB` on rank 0, a clean 10-step run with no NaNs, and the expected DDP sanity signal: `ddp_probe.local_grad_norms` differed across ranks (`6248065.5` vs `1346134.125`) while `ddp_probe.synced_grad_norms` matched exactly on both ranks (`24876.2421875`), showing gradient allreduce happened before the optimizer step.
+**Tests run**: `sbatch --export=ALL,RUN_NAME=phase9_smoke_2gpu_try1,NUM_STEPS=10,SAVE_EVERY=10 slurm/smoke_10step_2gpu.sbatch` → job `76152` `COMPLETED` in `00:06:24`; `find runs/phase9_smoke_2gpu_try1 -maxdepth 2 -type f` → only `train_log.jsonl` plus `checkpoints/step_000010.pt`
+**Next**: Stop and wait for user confirmation before STEP 4, because the new DDP checkpoint pushed the repo back up to `86G`, which is another `>10 GB` increase from the `71G` post-cleanup baseline.
+**Decisions**: Treated the single checkpoint file in `runs/phase9_smoke_2gpu_try1/checkpoints/` as sufficient evidence that only rank 0 saved, but did not delete either the 1-GPU 100-step or 2-GPU 10-step smoke checkpoints without user approval.
