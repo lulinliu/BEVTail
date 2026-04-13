@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 4 items
+
+tests/unit/test_freeze_policy.py::test_freeze_policy_correct PASSED      [ 25%]
+tests/integration/test_training_step_synthetic.py::test_training_step_decreases_loss PASSED [ 50%]
+tests/integration/test_training_step_real_data.py::test_real_data_one_step PASSED [ 75%]
+tests/integration/test_checkpoint_roundtrip.py::test_checkpoint_save_load_resume PASSED [100%]
+
+========================= 4 passed in 69.34s (0:01:09) =========================

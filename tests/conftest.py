@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import torch
 
 
 def pytest_configure(config):
@@ -39,15 +40,11 @@ def umt5_tokenizer_path(checkpoint_dir: Path) -> Path:
 
 @pytest.fixture(scope="session")
 def device():
-    import torch
-
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 @pytest.fixture(scope="session")
 def has_cuda() -> bool:
-    import torch
-
     return torch.cuda.is_available()
 
 
@@ -64,3 +61,36 @@ def sample_uuid() -> str:
 @pytest.fixture(scope="session")
 def sample_uuid_dir(real_data_root: Path, sample_uuid: str) -> Path:
     return real_data_root / sample_uuid
+
+
+@pytest.fixture
+def text_cache_root(tmp_path: Path) -> Path:
+    root = tmp_path / "text_cache"
+    root.mkdir()
+    torch.save(
+        {
+            "emb": torch.zeros(256, 4096, dtype=torch.bfloat16),
+            "mask": torch.ones(256, dtype=torch.bool),
+        },
+        root / "default.pt",
+    )
+    return root
+
+
+@pytest.fixture
+def synthetic_batch(device):
+    batch_size, frames = 1, 4
+    height, width = 96, 168
+    return {
+        "all_frames": torch.rand(batch_size, 6, frames, 3, height, width, device=device),
+        "all_depths": torch.rand(batch_size, 6, frames, 1, height, width, device=device) * 50.0,
+        "all_intrinsics": torch.eye(3, device=device).view(1, 1, 3, 3).expand(batch_size, 6, 3, 3).clone(),
+        "all_extrinsics": torch.eye(4, device=device).view(1, 1, 4, 4).expand(batch_size, 6, 4, 4).clone(),
+        "target_frames": torch.rand(batch_size, 5, frames, 3, height, width, device=device),
+        "target_intrinsics": torch.eye(3, device=device).view(1, 1, 3, 3).expand(batch_size, 5, 3, 3).clone(),
+        "target_extrinsics": torch.eye(4, device=device).view(1, 1, 4, 4).expand(batch_size, 5, 4, 4).clone(),
+        "lidar_bev_gt": torch.rand(batch_size, frames, 1, 200, 200, device=device),
+        "text_emb": torch.randn(batch_size, 256, 4096, device=device, dtype=torch.bfloat16),
+        "text_attention_mask": torch.ones(batch_size, 256, device=device, dtype=torch.bool),
+        "uuid": ["test_uuid_0"],
+    }

@@ -48,3 +48,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_flow_match_loss.py tests/unit/test_depth_bev_loss.py tests/unit/test_view_graph_loss.py` → 9 passed
 **Next**: Start Phase 7 by writing synthetic training-step and checkpoint-roundtrip integration tests around a tiny mocked component stack.
 **Decisions**: Kept the view-graph implementation simple and BEV-ground-plane based for v1, matching the spec’s stated approximation rather than trying to infer per-cell heights.
+
+## 2026-04-12 19:48  Phase 7.0  Training loop orchestration green on CPU
+
+**What I did**: Implemented the Phase 7 core training helpers: flow-match scheduler wrapper, freeze policy, optimizer builder, checkpoint save/load, and `training_step(...)` orchestration. Added a deterministic tiny mocked component stack for integration tests, plus coverage for freeze verification, synthetic 3-step training, 1 real-data step, and checkpoint roundtrip resume.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_freeze_policy.py tests/integration/test_training_step_synthetic.py tests/integration/test_training_step_real_data.py tests/integration/test_checkpoint_roundtrip.py` → 4 passed
+**Next**: Start Phase 8 by writing an inference-teacher red test around the same tiny component stack and a CPU-safe sampler loop.
+**Decisions**: Saved only trainable-module weights in checkpoints; the Phase 7 roundtrip test uses a deterministic frozen mock backbone init so resume correctness does not depend on re-saving frozen Wan weights.
