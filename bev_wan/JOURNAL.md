@@ -111,3 +111,10 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 6 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
 **Next**: Commit the fp32 time-conditioning fix and resubmit STEP 1 again.
 **Decisions**: Kept the CPU branch lightweight and test-oriented while matching the official CUDA contract exactly where the real runtime cares, instead of forcing the whole mock model back to fp32.
+
+## 2026-04-12 20:43  Phase 9.4  Tightened STEP 1 walltime to improve short-partition scheduling
+
+**What I did**: Observed the fourth STEP 1 submission sitting pending on `ReqNodeNotAvail` without ever starting, while the actual 10-step failures so far have all happened within about 3 minutes of launch. Reduced `slurm/smoke_10step_1gpu.sbatch` walltime from `02:00:00` to `00:30:00` so the scheduler can place the smoke job more easily.
+**Tests run**: none; scheduling-only change
+**Next**: Cancel the still-pending oversized STEP 1 job and resubmit the shorter-walltime version.
+**Decisions**: Treated this as a scheduling optimization, not a code-path change; the functional debug thread remains unchanged.

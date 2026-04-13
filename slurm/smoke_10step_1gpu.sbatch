@@ -6,7 +6,7 @@
 #SBATCH --gres=gpu:H200:1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=0
-#SBATCH -t 02:00:00
+#SBATCH -t 00:30:00
 #SBATCH -o /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/slurm_logs/bevwan_smoke1g_%j.log
 
 set -euo pipefail
