@@ -22,16 +22,33 @@ def _ensure_wan_on_path() -> None:
         sys.path.insert(0, wan_root_str)
 
 
-def _import_wan_symbol(module_name: str, symbol_name: str):
+def _import_wan_module(module_name: str):
     _ensure_wan_on_path()
     original_current_device = torch.cuda.current_device
     if not torch.cuda.is_available():
         torch.cuda.current_device = lambda: "cpu"  # type: ignore[assignment]
     try:
-        module = importlib.import_module(module_name)
+        return importlib.import_module(module_name)
     finally:
         torch.cuda.current_device = original_current_device  # type: ignore[assignment]
+
+
+def _import_wan_symbol(module_name: str, symbol_name: str):
+    module = _import_wan_module(module_name)
     return getattr(module, symbol_name)
+
+
+def _patch_wan_flash_attention_fallback() -> bool:
+    attention_module = _import_wan_module("wan.modules.attention")
+    model_module = _import_wan_module("wan.modules.model")
+    has_flash = bool(
+        getattr(attention_module, "FLASH_ATTN_2_AVAILABLE", False)
+        or getattr(attention_module, "FLASH_ATTN_3_AVAILABLE", False)
+    )
+    if has_flash:
+        return False
+    model_module.flash_attention = attention_module.attention
+    return True
 
 
 def load_wan_transformer(
@@ -40,6 +57,7 @@ def load_wan_transformer(
     device: torch.device | str = "cpu",
 ) -> nn.Module:
     """Load the frozen Wan2.1 T2V backbone from the official checkpoint dir."""
+    _patch_wan_flash_attention_fallback()
     WanModel = _import_wan_symbol("wan.modules.model", "WanModel")
 
     checkpoint_path = Path(checkpoint_path)

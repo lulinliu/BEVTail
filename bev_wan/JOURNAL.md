@@ -132,3 +132,17 @@
 **Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py` → 6 passed; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 2 passed
 **Next**: Commit the RoPE-device fix and resubmit STEP 1 again.
 **Decisions**: Chose to mutate `self.wan.freqs` in place, matching the upstream Wan forward path, rather than passing around an ephemeral moved copy every block call.
+
+## 2026-04-12 20:54  Phase 9.6  STEP 1 failed on missing flash-attn runtime
+
+**What I did**: Read the fifth STEP 1 slurm log and confirmed the run now reaches `wan.modules.attention.flash_attention(...)` before failing on `assert FLASH_ATTN_2_AVAILABLE`. Cross-checked this against the `wan_backbone.md` pitfalls section, which explicitly warns that Wan may prefer or require flash-attn at runtime.
+**Tests run**: slurm job `76050` → failed in `wan.modules.attention.flash_attention`
+**Next**: Add a loader-side fallback that swaps Wan's module-level `flash_attention` symbol to the safe scaled-dot-product wrapper when flash-attn is unavailable, verify it with a focused unit test, then resubmit STEP 1.
+**Decisions**: Avoiding direct edits under `Wan2.1/` per project rules; the fallback will live in `bev_wan/models/wan_backbone.py` so upstream code stays untouched.
+
+## 2026-04-12 20:57  Phase 9.6  Flash-attn fallback verified locally
+
+**What I did**: Added `_patch_wan_flash_attention_fallback()` to the backbone loader so BEV_WAN swaps the upstream module-level `flash_attention` symbol over to Wan's safe attention wrapper whenever neither FA2 nor FA3 is available. Locked that behavior with a unit test that uses fake attention/model modules, then reran the backbone, decoder, and smoke-prep CPU suites.
+**Tests run**: `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/unit/test_wan_backbone_load.py` → 3 passed, 1 skipped; `/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/python -m pytest -v tests/integration/test_wan_bev_decoder_forward.py tests/smoke/test_smoke_train_loop.py tests/integration/test_training_step_synthetic.py` → 8 passed
+**Next**: Commit the fallback and resubmit STEP 1 again.
+**Decisions**: Chose loader-time monkeypatching over installing/building flash-attn first, because the project rules already prefer upstream code to remain untouched and the fallback path is sufficient for smoke correctness checks.
