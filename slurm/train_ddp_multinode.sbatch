@@ -31,27 +31,6 @@ cd "${REPO_ROOT}"
 export PYTHONPATH=.
 export PYTHONUNBUFFERED=1
 
-TRAIN_CMD=(
-  "${TORCHRUN_BIN}"
-  --nnodes "${NUM_NODES}"
-  --nproc_per_node=8
-  --rdzv_backend c10d
-  --rdzv_endpoint "${MASTER_ADDR}:${MASTER_PORT}"
-  -m bev_wan.training.train
-  --config "${CONFIG_PATH}"
-  --output-dir "${OUTPUT_DIR}"
-)
-
-if [[ -n "${NUM_STEPS}" ]]; then
-  TRAIN_CMD+=(--num-steps "${NUM_STEPS}")
-fi
-if [[ -n "${SAVE_EVERY}" ]]; then
-  TRAIN_CMD+=(--save-every "${SAVE_EVERY}")
-fi
-if [[ -n "${PREVIEW_EVERY}" ]]; then
-  TRAIN_CMD+=(--preview-every "${PREVIEW_EVERY}")
-fi
-
 echo "RUN_NAME=${RUN_NAME}"
 echo "CONFIG_PATH=${CONFIG_PATH}"
 echo "OUTPUT_DIR=${OUTPUT_DIR}"
@@ -59,4 +38,40 @@ echo "MASTER_ADDR=${MASTER_ADDR}"
 echo "NUM_NODES=${NUM_NODES}"
 nvidia-smi
 
-exec "${TRAIN_CMD[@]}"
+export REPO_ROOT TORCHRUN_BIN CONFIG_PATH OUTPUT_DIR NUM_NODES NUM_STEPS SAVE_EVERY PREVIEW_EVERY MASTER_ADDR MASTER_PORT
+
+srun \
+  --ntasks="${NUM_NODES}" \
+  --ntasks-per-node=1 \
+  --kill-on-bad-exit=1 \
+  bash -lc '
+    set -euo pipefail
+    cd "${REPO_ROOT}"
+
+    echo "LAUNCH_HOST=$(hostname) NODE_RANK=${SLURM_PROCID} MASTER_ADDR=${MASTER_ADDR} MASTER_PORT=${MASTER_PORT}"
+
+    TRAIN_CMD=(
+      "${TORCHRUN_BIN}"
+      --nnodes "${NUM_NODES}"
+      --node_rank "${SLURM_PROCID}"
+      --nproc_per_node=8
+      --rdzv_backend c10d
+      --rdzv_endpoint "${MASTER_ADDR}:${MASTER_PORT}"
+      --rdzv_id "${SLURM_JOB_ID}"
+      -m bev_wan.training.train
+      --config "${CONFIG_PATH}"
+      --output-dir "${OUTPUT_DIR}"
+    )
+
+    if [[ -n "${NUM_STEPS}" ]]; then
+      TRAIN_CMD+=(--num-steps "${NUM_STEPS}")
+    fi
+    if [[ -n "${SAVE_EVERY}" ]]; then
+      TRAIN_CMD+=(--save-every "${SAVE_EVERY}")
+    fi
+    if [[ -n "${PREVIEW_EVERY}" ]]; then
+      TRAIN_CMD+=(--preview-every "${PREVIEW_EVERY}")
+    fi
+
+    exec "${TRAIN_CMD[@]}"
+  '

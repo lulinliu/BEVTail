@@ -7,7 +7,7 @@ LAUNCHER="ddp-single-node"
 RUN_NAME=""
 CONFIG_PATH=""
 NUM_STEPS=""
-NUM_NODES="2"
+NUM_NODES=""
 SAVE_EVERY=""
 PREVIEW_EVERY=""
 DRY_RUN=0
@@ -15,11 +15,11 @@ DRY_RUN=0
 usage() {
   cat <<'EOF'
 Usage:
-  launch_training.sh --launcher {ddp-single-node,ddp-multi-node} --run-name NAME --config PATH [options]
+  launch_training.sh --launcher {ddp-single-node,ddp-multi-node,ddp-128gpu} --run-name NAME --config PATH [options]
 
 Options:
   --dry-run                 Print the sbatch command without submitting.
-  --launcher VALUE         One of ddp-single-node, ddp-multi-node.
+  --launcher VALUE         One of ddp-single-node, ddp-multi-node, ddp-128gpu.
   --run-name VALUE         Output run name under runs/.
   --config PATH            Training YAML config passed to bev_wan.training.train.
   --num-steps VALUE        Override run.num_steps.
@@ -83,8 +83,13 @@ fi
 
 if [[ "${LAUNCHER}" == "ddp-single-node" ]]; then
   SBATCH_SCRIPT="${REPO_ROOT}/slurm/train_ddp_8gpu.sbatch"
+  NUM_NODES="${NUM_NODES:-1}"
 elif [[ "${LAUNCHER}" == "ddp-multi-node" ]]; then
   SBATCH_SCRIPT="${REPO_ROOT}/slurm/train_ddp_multinode.sbatch"
+  NUM_NODES="${NUM_NODES:-2}"
+elif [[ "${LAUNCHER}" == "ddp-128gpu" ]]; then
+  SBATCH_SCRIPT="${REPO_ROOT}/slurm/train_ddp_128gpu.sbatch"
+  NUM_NODES="${NUM_NODES:-16}"
 else
   echo "unsupported launcher: ${LAUNCHER}" >&2
   exit 2

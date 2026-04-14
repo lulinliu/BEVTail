@@ -16,8 +16,8 @@ PYTHON_BIN="/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/pyth
 TORCHRUN_BIN="/scratch/project/prj-02-phai-lab/lulin/longtail/trajcrafter/bin/torchrun"
 DATA_ROOT="/scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid"
 TEXT_CACHE_ROOT="${REPO_ROOT}/text_cache"
-LIDAR_BEV_CACHE_ROOT="${REPO_ROOT}/runs/phase5_cache_smoke/lidar_bev_cache"
-CAMERA_DEPTH_CACHE_ROOT="${REPO_ROOT}/runs/phase5_cache_smoke/camera_lidar_depth_cache"
+LIDAR_BEV_CACHE_ROOT="${LIDAR_BEV_CACHE_ROOT:-}"
+CAMERA_DEPTH_CACHE_ROOT="${CAMERA_DEPTH_CACHE_ROOT:-/scratch/project/prj-02-phai-lab/lulin/longtail/TrajectoryCrafter/.worktrees/lulin-6cam-bev-world-model-v1/lidar_6cam_depth_cache_h384_w672/fullseq_h_384_w_672}"
 UUID_ALLOWLIST_JSON="${REPO_ROOT}/slurm/smoke_2uuids.json"
 
 RUN_NAME="${RUN_NAME:-phase9_smoke_2gpu_try1}"
@@ -45,9 +45,12 @@ echo "NUM_STEPS=${NUM_STEPS}"
 echo "SAVE_EVERY=${SAVE_EVERY}"
 echo "BATCH_SIZE=${BATCH_SIZE}"
 echo "MASTER_PORT=${MASTER_PORT}"
+echo "LIDAR_BEV_CACHE_ROOT=${LIDAR_BEV_CACHE_ROOT}"
+echo "CAMERA_DEPTH_CACHE_ROOT=${CAMERA_DEPTH_CACHE_ROOT}"
 nvidia-smi
 
-${TORCHRUN_BIN} \
+TRAIN_CMD=(
+  "${TORCHRUN_BIN}"
   --standalone \
   --nnodes=1 \
   --nproc_per_node=2 \
@@ -56,7 +59,6 @@ ${TORCHRUN_BIN} \
   --data-root "${DATA_ROOT}" \
   --output-dir "${OUTPUT_DIR}" \
   --text-emb-cache-root "${TEXT_CACHE_ROOT}" \
-  --lidar-bev-cache-root "${LIDAR_BEV_CACHE_ROOT}" \
   --camera-lidar-depth-cache-root "${CAMERA_DEPTH_CACHE_ROOT}" \
   --uuid-allowlist-json "${UUID_ALLOWLIST_JSON}" \
   --num-steps "${NUM_STEPS}" \
@@ -67,6 +69,13 @@ ${TORCHRUN_BIN} \
   --max-items "${MAX_ITEMS}" \
   --learning-rate "${LEARNING_RATE}" \
   --seed "${SEED}"
+)
+
+if [[ -n "${LIDAR_BEV_CACHE_ROOT}" ]]; then
+  TRAIN_CMD+=(--lidar-bev-cache-root "${LIDAR_BEV_CACHE_ROOT}")
+fi
+
+"${TRAIN_CMD[@]}"
 
 echo "training log:"
 tail -n 20 "${OUTPUT_DIR}/train_log.jsonl"

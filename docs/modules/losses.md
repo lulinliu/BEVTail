@@ -192,7 +192,8 @@ Enforce RGB consistency between adjacent cameras at pixels that correspond via B
 
 ```python
 def compute_view_graph_loss(
-    all_views: Tensor,       # (B, 6, 3, T, H, W) — all 6 views (1 GT source + 5 decoded)
+    all_views: Tensor,       # (B, 6, T, 3, H, W) — all 6 views (1 GT source + 5 decoded)
+                              # Convention: (B, N, T, C, H, W) matches 02_data_contracts.md
     cam_intrinsics: Tensor,  # (B, 6, 3, 3)
     cam_extrinsics: Tensor,  # (B, 6, 4, 4)
     edges: list[tuple[int, int]],  # camera id pairs
@@ -222,7 +223,7 @@ For each edge `(i, j)`:
 def compute_view_graph_loss(all_views, cam_intrinsics, cam_extrinsics,
                              edges, min_overlap_cells=100,
                              image_size=(384, 672), bev_range=50.0, bev_resolution=0.5):
-    B, N, _, T, H, W = all_views.shape
+    B, N, T, _, H, W = all_views.shape
     device = all_views.device
     total_loss = torch.tensor(0.0, device=device)
     count = 0
@@ -259,12 +260,12 @@ def compute_view_graph_loss(all_views, cam_intrinsics, cam_extrinsics,
             if valid.sum() < min_overlap_cells:
                 continue
 
-            # Sample RGB: all_views[b, i] has shape (3, T, H, W)
+            # Sample RGB: all_views[b, i] has shape (T, 3, H, W)
             # For each valid correspondence, sample at (u, v)
             # Use grid_sample over T frames
             for t in range(T):
-                rgb_i = sample_image(all_views[b, i, :, t], ui[valid], vi[valid], H, W)
-                rgb_j = sample_image(all_views[b, j, :, t], uj[valid], vj[valid], H, W)
+                rgb_i = sample_image(all_views[b, i, t], ui[valid], vi[valid], H, W)
+                rgb_j = sample_image(all_views[b, j, t], uj[valid], vj[valid], H, W)
                 total_loss += (rgb_i - rgb_j).abs().mean()
                 count += 1
 

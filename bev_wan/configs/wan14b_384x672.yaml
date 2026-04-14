@@ -1,9 +1,9 @@
 data:
   data_root: /scratch/project/prj-02-phai-lab/lulin/longtail/data_ft/by_uuid
   text_emb_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/text_cache
-  lidar_bev_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/runs/phase5_cache_smoke/lidar_bev_cache
-  camera_lidar_depth_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/BEV_WAN/runs/phase5_cache_smoke/camera_lidar_depth_cache
-  clip_length: 8
+  lidar_bev_cache_root: null
+  camera_lidar_depth_cache_root: /scratch/project/prj-02-phai-lab/lulin/longtail/TrajectoryCrafter/.worktrees/lulin-6cam-bev-world-model-v1/lidar_6cam_depth_cache_h384_w672/fullseq_h_384_w_672
+  clip_length: 81
   output_size: [384, 672]
   max_items: null
   num_workers: 4
