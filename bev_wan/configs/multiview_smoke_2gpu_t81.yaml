@@ -1,0 +1,49 @@
+data:
+  data_root: /DATA/lulin/BEVTail/physical_ai_av_uuid_chunk_0001_384x672
+  text_emb_cache_root: /DATA/lulin/BEVTail/text_cache
+  clip_length: 81
+  output_size: [384, 672]
+  max_items: 4
+  num_workers: 0
+  target_fps: 16
+  clip_anchor_seconds: 10.0
+  clip_jitter_seconds: 0.0
+
+model:
+  wan_transformer_path: /DATA/lulin/BEVTail/checkpoints/Wan2.1-T2V-14B
+  wan_vae_path: /DATA/lulin/BEVTail/checkpoints/Wan2.1-T2V-14B/Wan2.1_VAE.pth
+  umt5_path: /DATA/lulin/BEVTail/checkpoints/Wan2.1-T2V-14B/models_t5_umt5-xxl-enc-bf16.pth
+  wan_inner_dim: 5120
+  wan_num_blocks: 40
+  num_views: 6
+  num_target_views: 5
+  cross_view_insert_at: [5, 11, 17, 23, 29, 35]
+  visibility_head_after_block: 28
+  lora_rank: 32
+  lora_alpha: 16
+
+optim:
+  lr_new: 1.0e-4
+  lr_lora: 2.0e-5
+  wd_new: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  warmup_steps: 2000
+  total_steps: 40000
+  min_lr_ratio: 0.1
+
+loss_schedule:
+  lambda_flow: 1.0
+  lambda_vis: 0.0
+  lambda_depth: 0.0
+  warmup_end: 0
+  ramp_end: 0
+
+run:
+  output_dir: /DATA/lulin/BEVTail/runs/multiview_smoke_2gpu_t81
+  num_steps: 3
+  save_every: 3
+  preview_every: 0
+  batch_size: 1
+  resume_from: null
+  seed: 42
