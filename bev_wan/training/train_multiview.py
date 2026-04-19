@@ -36,6 +36,59 @@ from bev_wan.training.forward_multiview import training_step_multiview
 from bev_wan.training.schedulers import FlowMatchScheduler
 
 
+class HybridOptimizer:
+    """Optimizer facade for 8-bit new modules + fp32 LoRA."""
+
+    def __init__(
+        self,
+        *,
+        new_module_optimizer: torch.optim.Optimizer,
+        lora_optimizer: torch.optim.Optimizer,
+    ) -> None:
+        self.new_module_optimizer = new_module_optimizer
+        self.lora_optimizer = lora_optimizer
+
+    @property
+    def param_groups(self):
+        return self.new_module_optimizer.param_groups + self.lora_optimizer.param_groups
+
+    def zero_grad(self, set_to_none: bool = True) -> None:
+        self.new_module_optimizer.zero_grad(set_to_none=set_to_none)
+        self.lora_optimizer.zero_grad(set_to_none=set_to_none)
+
+    def step(self) -> None:
+        self.new_module_optimizer.step()
+        self.lora_optimizer.step()
+
+    def state_dict(self) -> dict:
+        return {
+            "new_module_optimizer": self.new_module_optimizer.state_dict(),
+            "lora_optimizer": self.lora_optimizer.state_dict(),
+        }
+
+    def load_state_dict(self, state_dict: dict) -> None:
+        self.new_module_optimizer.load_state_dict(state_dict["new_module_optimizer"])
+        self.lora_optimizer.load_state_dict(state_dict["lora_optimizer"])
+
+
+class HybridLRScheduler:
+    def __init__(self, schedulers: list[torch.optim.lr_scheduler.LRScheduler]) -> None:
+        self.schedulers = schedulers
+
+    def step(self) -> None:
+        for scheduler in self.schedulers:
+            scheduler.step()
+
+    def state_dict(self) -> dict:
+        return {f"scheduler_{index}": scheduler.state_dict() for index, scheduler in enumerate(self.schedulers)}
+
+    def load_state_dict(self, state_dict: dict) -> None:
+        for index, scheduler in enumerate(self.schedulers):
+            key = f"scheduler_{index}"
+            if key in state_dict:
+                scheduler.load_state_dict(state_dict[key])
+
+
 @dataclass
 class MultiViewModelConfig:
     wan_transformer_path: Path
@@ -49,6 +102,7 @@ class MultiViewModelConfig:
     visibility_head_after_block: int = WanMultiViewDecoder.VISIBILITY_HEAD_AFTER_BLOCK
     lora_rank: int = WanMultiViewDecoder.LORA_RANK
     lora_alpha: int = WanMultiViewDecoder.LORA_ALPHA
+    activation_cpu_offload: bool = False
 
 
 @dataclass
@@ -119,6 +173,7 @@ def _default_config_dict() -> dict:
             "visibility_head_after_block": WanMultiViewDecoder.VISIBILITY_HEAD_AFTER_BLOCK,
             "lora_rank": WanMultiViewDecoder.LORA_RANK,
             "lora_alpha": WanMultiViewDecoder.LORA_ALPHA,
+            "activation_cpu_offload": False,
         },
         "optim": {
             "lr_new": 1.0e-4,
@@ -168,6 +223,9 @@ def build_training_config(args: argparse.Namespace) -> MultiViewTrainingConfig:
             "max_items": args.max_items,
             "num_workers": args.num_workers,
         },
+        "model": {
+            "activation_cpu_offload": args.activation_cpu_offload,
+        },
         "run": {
             "output_dir": str(args.output_dir) if args.output_dir is not None else None,
             "num_steps": args.num_steps,
@@ -211,6 +269,7 @@ def build_training_config(args: argparse.Namespace) -> MultiViewTrainingConfig:
             visibility_head_after_block=int(merged.model.visibility_head_after_block),
             lora_rank=int(merged.model.lora_rank),
             lora_alpha=int(merged.model.lora_alpha),
+            activation_cpu_offload=bool(merged.model.activation_cpu_offload),
         ),
         optim=MultiViewOptimConfig(
             lr_new=float(merged.optim.lr_new),
@@ -308,6 +367,8 @@ def build_components(config: MultiViewTrainingConfig, device: torch.device):
     if device.type == "cuda":
         wan_multiview_decoder.to(dtype=torch.bfloat16)
         wan_multiview_decoder.enable_gradient_checkpointing()
+        if config.model.activation_cpu_offload:
+            wan_multiview_decoder.enable_activation_cpu_offload(pin_memory=True)
     _verify_multiview_freeze(wan_multiview_decoder)
 
     return SimpleNamespace(
@@ -358,6 +419,8 @@ def make_warmup_cosine(
 
 
 def build_multiview_optimizer(components, optim_cfg: MultiViewOptimConfig):
+    import bitsandbytes as bnb
+
     decoder = getattr(components.wan_multiview_decoder, "module", components.wan_multiview_decoder)
     new_module_params = []
     lora_params = []
@@ -369,19 +432,35 @@ def build_multiview_optimizer(components, optim_cfg: MultiViewOptimConfig):
         else:
             new_module_params.append(parameter)
 
-    optimizer = torch.optim.AdamW(
-        [
-            {"params": new_module_params, "lr": optim_cfg.lr_new, "weight_decay": optim_cfg.wd_new},
-            {"params": lora_params, "lr": optim_cfg.lr_lora, "weight_decay": 0.0},
-        ],
+    new_module_optimizer = bnb.optim.AdamW8bit(
+        [{"params": new_module_params, "lr": optim_cfg.lr_new, "weight_decay": optim_cfg.wd_new}],
         betas=tuple(optim_cfg.betas),
         eps=1e-8,
     )
-    lr_scheduler = make_warmup_cosine(
-        optimizer,
-        warmup_steps=optim_cfg.warmup_steps,
-        total_steps=optim_cfg.total_steps,
-        min_lr_ratio=optim_cfg.min_lr_ratio,
+    lora_optimizer = torch.optim.AdamW(
+        [{"params": lora_params, "lr": optim_cfg.lr_lora, "weight_decay": 0.0}],
+        betas=tuple(optim_cfg.betas),
+        eps=1e-8,
+    )
+    optimizer = HybridOptimizer(
+        new_module_optimizer=new_module_optimizer,
+        lora_optimizer=lora_optimizer,
+    )
+    lr_scheduler = HybridLRScheduler(
+        [
+            make_warmup_cosine(
+                new_module_optimizer,
+                warmup_steps=optim_cfg.warmup_steps,
+                total_steps=optim_cfg.total_steps,
+                min_lr_ratio=optim_cfg.min_lr_ratio,
+            ),
+            make_warmup_cosine(
+                lora_optimizer,
+                warmup_steps=optim_cfg.warmup_steps,
+                total_steps=optim_cfg.total_steps,
+                min_lr_ratio=optim_cfg.min_lr_ratio,
+            ),
+        ]
     )
     return optimizer, lr_scheduler
 
@@ -580,6 +659,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--resume-from", type=Path, default=None)
     parser.add_argument("--device", type=str, default=None)
+    parser.add_argument("--activation-cpu-offload", action="store_true", default=None)
     parser.add_argument("--lidar-bev-cache-root", type=Path, default=None)
     parser.add_argument("--camera-lidar-depth-cache-root", type=Path, default=None)
     return parser

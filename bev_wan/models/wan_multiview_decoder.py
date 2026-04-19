@@ -42,6 +42,8 @@ class WanMultiViewDecoder(nn.Module):
         self.num_views = int(num_views)
         self.plucker_dim = int(plucker_dim)
         self.gradient_checkpointing = False
+        self.activation_cpu_offload = False
+        self.activation_cpu_offload_pin_memory = True
 
         self.lora_params = inject_lora_into_wan(
             wan_transformer,
@@ -66,6 +68,21 @@ class WanMultiViewDecoder(nn.Module):
 
     def disable_gradient_checkpointing(self) -> None:
         self.gradient_checkpointing = False
+
+    def enable_activation_cpu_offload(self, pin_memory: bool = True) -> None:
+        self.activation_cpu_offload = True
+        self.activation_cpu_offload_pin_memory = bool(pin_memory)
+
+    def disable_activation_cpu_offload(self) -> None:
+        self.activation_cpu_offload = False
+
+    def _checkpoint_context(self, device: torch.device):
+        if self.activation_cpu_offload and device.type == "cuda":
+            return torch.autograd.graph.save_on_cpu(
+                pin_memory=self.activation_cpu_offload_pin_memory,
+                device_type=device.type,
+            )
+        return nullcontext()
 
     def _patchify(self, z_input: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         hidden = self.wan.patch_embedding(z_input)
@@ -174,7 +191,8 @@ class WanMultiViewDecoder(nn.Module):
                 )
 
             if self.gradient_checkpointing and self.training and hidden.requires_grad:
-                hidden = checkpoint(_run_block, hidden, use_reentrant=False)
+                with self._checkpoint_context(hidden.device):
+                    hidden = checkpoint(_run_block, hidden, use_reentrant=False)
             else:
                 hidden = _run_block(hidden)
 
