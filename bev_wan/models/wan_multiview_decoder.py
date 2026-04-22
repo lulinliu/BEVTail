@@ -27,6 +27,14 @@ def _resolve_attr(obj: object, *names: str) -> int:
 
 
 class WanMultiViewDecoder(nn.Module):
+    ADJACENT_VIEW_EDGES = (
+        (0, 1),  # front <-> front_left
+        (0, 2),  # front <-> front_right
+        (1, 3),  # front_left <-> rear_left
+        (3, 5),  # rear_left <-> rear
+        (5, 4),  # rear <-> rear_right
+        (4, 2),  # rear_right <-> front_right
+    )
     CROSS_VIEW_INSERT_AT = (5, 11, 17, 23, 29, 35)
     VISIBILITY_HEAD_AFTER_BLOCK = 28
     LORA_RANK = 32
@@ -37,10 +45,12 @@ class WanMultiViewDecoder(nn.Module):
         wan_transformer: nn.Module,
         num_views: int = 6,
         plucker_dim: int = 6,
+        view_edges: tuple[tuple[int, int], ...] | None = None,
     ) -> None:
         super().__init__()
         self.num_views = int(num_views)
         self.plucker_dim = int(plucker_dim)
+        self.view_edges = tuple(self.ADJACENT_VIEW_EDGES if view_edges is None else view_edges)
         self.gradient_checkpointing = False
         self.activation_cpu_offload = False
         self.activation_cpu_offload_pin_memory = True
@@ -59,7 +69,10 @@ class WanMultiViewDecoder(nn.Module):
         self.cam_id_embed = CamIDEmbed(num_views=num_views, dim=wan_dim)
         nn.init.zeros_(self.cam_id_embed.embedding.weight)
         self.cross_view_blocks = nn.ModuleList(
-            [CrossViewAttention(dim=wan_dim, num_heads=wan_num_heads) for _ in self.CROSS_VIEW_INSERT_AT]
+            [
+                CrossViewAttention(dim=wan_dim, num_heads=wan_num_heads, view_edges=self.view_edges)
+                for _ in self.CROSS_VIEW_INSERT_AT
+            ]
         )
         self.visibility_head = VisibilityHead(in_dim=wan_dim)
 
